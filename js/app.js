@@ -18,6 +18,7 @@ function route() {
   const name = ['play', 'games', 'review'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'play';
   if (view === 'play') play.hide();
   if (view === 'review') review.hide();
+  if (view === 'games') games.hide();
   view = name;
   $('stage').hidden = name === 'games'; $('archive').hidden = name !== 'games';
   for (const a of document.querySelectorAll('nav a')) a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
@@ -45,7 +46,7 @@ addEventListener('keydown', e => {
 function start(state) {
   review.draft.text = state?.draft ?? '';
   applySettings();
-  play.setup(board, go); review.setup(board); games.setup(go);
+  play.setup(board, go); review.setup(board, (site, name) => { go('games'); games.lookup(site, name); }); games.setup(go);
   addEventListener('hashchange', route);
   route();
 }

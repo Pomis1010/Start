@@ -95,6 +95,17 @@ export function judge(moves, { scores, best, second }) {
   });
 }
 
+// Accuracy and special moves for [White, Black], worked out once per review and kept with the game.
+const EDITION = 1;             // raise this when the grading changes, so that stored summaries are redone
+export function summarise(g) {
+  if (!g.review) return null;
+  if (g.sum?.edition === EDITION && g.sum.depth === g.review.depth) return g.sum;
+  const c = new Chess(); c.loadPgn(g.pgn);
+  const judged = judge(c.history({ verbose: true }), g.review), each = f => ['w', 'b'].map(f);
+  const count = kind => each(s => judged.filter(j => j.side === s && j.kind === kind).length);
+  return g.sum = { edition: EDITION, depth: g.review.depth, acc: each(s => accuracyOf(judged, s)), brilliant: count('brilliant'), tricky: count('tricky') };
+}
+
 // Average of the plain and harmonic means, so that one disaster counts but does not erase a good game.
 export function accuracyOf(judged, side) {
   const a = judged.filter(j => j.side === side).map(j => j.accuracy);
