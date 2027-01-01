@@ -97,6 +97,7 @@ export function setScene(id) {
   setTimeout(() => old.forEach(o => o.remove()), 650);
   SCENES[id].ui.forEach((c, i) => root.setProperty(['--deep', '--raise', '--accent', '--hab-light', '--hab-dark'][i], c));
   root.setProperty('--ground', SCENES[id].sky[1]);
+  document.querySelector('meta[name=theme-color]').content = SCENES[id].ui[0];  // the strip with the time and battery
 }
 export const setDread = v => document.documentElement.style.setProperty('--dread', v.toFixed(3));
 

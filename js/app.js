@@ -3,6 +3,7 @@ import { Board } from './board.js';
 import { pieceSprite } from './pieces.js';
 import { setSound } from './sound.js';
 import { setScene, setDread, fitScene } from './scenes.js';
+import { setupInstall } from './install.js';
 import { settings, saveSettings } from './store.js';
 import { $, say } from './ui.js';
 import * as play from './play.js';
@@ -56,6 +57,7 @@ function start(state) {
   play.setup(board, go, search); review.setup(board, search); games.setup(go);
   addEventListener('hashchange', route);
   route();
+  setupInstall();
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ draft: review.draft.text }));
