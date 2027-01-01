@@ -2,8 +2,10 @@
 import { Chess } from '../vendor/chess.js';
 import { uci } from './bots.js';
 import { Engine, MATE } from './engine.js';
-import { KINDS, WEAK, analyse, judge, accuracyOf, summarise, explain, scoreText, winChance, finalScore, sanOf } from './analysis.js';
+import { KINDS, WEAK, analyse, judge, accuracyOf, summarise, explain, resultText, scoreText, winChance, finalScore, sanOf } from './analysis.js';
 import { openingName } from './openings.js';
+import { portrait } from './birds.js';
+import { setScene, setDread } from './scenes.js';
 import { games, settings, saveSettings } from './store.js';
 import { soundFor } from './sound.js';
 import { $, esc, say, toast, copy, strip, moveList, lookupForm, wireLookup } from './ui.js';
@@ -19,8 +21,7 @@ const observer = new ResizeObserver(() => graph());
 export function setup(theBoard, search) { board = theBoard; lookup = search; }
 export function show(id) {
   shown = true;
-  document.body.classList.remove('choosing');
-  document.documentElement.style.setProperty('--dread', '0%');
+  $('choose').hidden = true; $('stage').hidden = false; setDread(0);
   $('gauge').hidden = false;
   board.onMove = tryMove;
   if (id) open(id); else if (r) { panel(); draw(true); if (r.game && !r.data) run(); } else landing();
@@ -39,7 +40,7 @@ export function importPgn(text, user) {
     if (!moves.length) { failed.push(new Error('No moves found')); continue; }
     const white = h.White && h.White !== '?' ? h.White : 'White', black = h.Black && h.Black !== '?' ? h.Black : 'Black';
     const me = user.trim().toLowerCase();
-    added.push(games.add({ date: /^\d/.test(h.Date ?? '') ? h.Date : '', white, black, result: h.Result || '*', pgn: c.pgn(), you: me && white.toLowerCase() === me ? 'w' : me && black.toLowerCase() === me ? 'b' : null, bot: null, moves: moves.length, opening: openingName(moves.map(m => m.after)) }));
+    added.push(games.add({ date: /^\d/.test(h.Date ?? '') ? h.Date : '', white, black, result: h.Result || '*', pgn: c.pgn(), you: me && white.toLowerCase() === me ? 'w' : me && black.toLowerCase() === me ? 'b' : null, bot: null, moves: moves.length, opening: openingName(moves.map(m => m.after)), fen: c.fen() }));
   }
   return { added, failed: failed.length };
 }
@@ -47,8 +48,8 @@ export function importPgn(text, user) {
 function landing() {
   r = null;
   board.movable = null; board.face('w'); board.arrows([]);
-  begin(new Chess(), null);
-  $('panel').innerHTML = `<h1>Review any game, free</h1>
+  begin(new Chess(), null); setScene('minerva');
+  $('panel').innerHTML = `<div class="perch">${portrait('minerva', { cut: true })}<q>Bring me a game. Yours, or anybody\u2019s.</q></div><section class="card"><h1>Review any game, free</h1>
 ${lookupForm('seek', settings)}
 <h2>Or paste a game</h2>
 <p>On chess.com, open the game, choose Share, then copy the PGN. One PGN or a whole file of them both work.</p>
@@ -57,7 +58,7 @@ ${lookupForm('seek', settings)}
 <p id="pgnError" class="error" role="alert" hidden></p>
 <button type="button" class="main" id="add">Review</button>
 <div class="tools"><label class="file">Open a .pgn file<input type="file" id="file" accept=".pgn,.txt"></label><button type="button" id="sample">Try a famous game</button></div>
-<p class="fine">Or just move the pieces to explore from the starting position.</p>`;
+<p class="fine">Or just move the pieces to explore from the starting position.</p></section>`;
   wireLookup('seek', lookup);
   $('pgn').value = draft.text;
   $('pgn').oninput = e => { draft.text = e.target.value; };
@@ -88,7 +89,7 @@ export function open(id) {
   engine.cancel();
   const c = new Chess();
   try { c.loadPgn(game.pgn); } catch { toast('That game could not be read.'); return landing(); }
-  begin(c, game); panel(); draw(true);
+  begin(c, game); panel(); draw(true); scrollTo(0, 0);
   if (!r.data) run();
 }
 
@@ -110,23 +111,25 @@ async function run(depth = +settings.depth) {
 }
 
 /* ---- the review panel ---- */
+const dial = v => `<span class="dial" style="--v:${v ?? 0}">${v?.toFixed(1) ?? '–'}</span>`;
 function panel() {
   const { game, judged } = r;
   if (!game) return landing();
   const two = ['w', 'b'], acc = judged && two.map(s => accuracyOf(judged, s));
   const counts = judged && Object.keys(KINDS).map(k => [k, ...two.map(s => judged.filter(j => j.side === s && j.kind === k).length)]);
   const wrong = judged ? mistakes().length : 0;
-  $('panel').innerHTML = `<div id="coach" class="coach"></div>
-<div class="nav"><button type="button" id="first" aria-label="First position">⏮</button><button type="button" id="back" aria-label="Back one move">◀</button><button type="button" id="next" aria-label="Forward one move">▶</button><button type="button" id="latest" aria-label="Last position">⏭</button></div>
+  setScene(game.bot ?? 'minerva');
+  $('panel').innerHTML = `<div class="perch">${portrait('minerva', { cut: true })}<div id="coach" class="coach"></div></div>
+<section class="card"><div class="nav"><button type="button" id="first" aria-label="First position">⏮</button><button type="button" id="back" aria-label="Back one move">◀</button><button type="button" id="next" aria-label="Forward one move">▶</button><button type="button" id="latest" aria-label="Last position">⏭</button></div>
 ${judged ? `<svg id="graph" class="graph" role="img" aria-label="Who was winning, move by move"></svg>
-${wrong ? `<button type="button" class="main" id="practise">Practise ${wrong} weak move${wrong > 1 ? 's' : ''}</button>` : ''}
 <ol id="moves" class="moves"></ol>
-<table class="score"><thead><tr><th scope="col">${esc(game.white)}</th><td></td><th scope="col">${esc(game.black)}</th></tr></thead><tbody><tr class="big"><td>${acc[0]?.toFixed(1) ?? '–'}</td><th scope="row">Accuracy</th><td>${acc[1]?.toFixed(1) ?? '–'}</td></tr>
+${wrong ? `<button type="button" class="main" id="practise">Practise ${wrong} weak move${wrong > 1 ? 's' : ''}</button>` : ''}</section>
+<section class="card"><table class="score"><thead><tr><th scope="col">${esc(game.white)}</th><td></td><th scope="col">${esc(game.black)}</th></tr></thead><tbody><tr class="big"><td>${dial(acc[0])}</td><th scope="row">Accuracy</th><td>${dial(acc[1])}</td></tr>
 ${counts.map(([k, w, b]) => `<tr${w + b ? '' : ' class="zero"'}><td>${w}</td><th scope="row"><i style="background:${KINDS[k].color}">${KINDS[k].icon}</i>${KINDS[k].name}</th><td>${b}</td></tr>`).join('')}</tbody></table>`
-    : `<div class="wait"><progress id="bar" value="0" max="1"></progress><p id="barText">Waking the engine</p></div><ol id="moves" class="moves"></ol>`}
+    : `<div class="wait"><progress id="bar" value="0" max="1"></progress><p id="barText">Waking the engine</p></div><ol id="moves" class="moves"></ol></section><section class="card">`}
 <div class="tools"><button type="button" id="turn">Flip board</button><button type="button" id="pgnCopy">Copy PGN</button>${judged && r.data.depth < 16 ? '<button type="button" id="deeper">Look deeper</button>' : ''}<button type="button" id="another">${game.player ? 'Back to games' : 'Another game'}</button></div>
 ${judged ? `<details><summary>What the grades mean</summary><dl>${Object.values(KINDS).map(k => `<dt><i style="background:${k.color}">${k.icon}</i>${k.name}</dt><dd>${k.means}</dd>`).join('')}</dl></details>` : ''}
-${judged ? '<p class="fine">Accuracy comes from winning chances, so it will differ a little from other sites.</p>' : ''}`;
+${judged ? '<p class="fine">Accuracy comes from winning chances, so it will differ a little from other sites.</p>' : ''}</section>`;
   $('first').onclick = () => step(-999); $('back').onclick = () => step(-1); $('next').onclick = () => step(1); $('latest').onclick = () => step(999);
   $('turn').onclick = flipBoard;
   $('pgnCopy').onclick = () => copy(game.pgn, 'PGN copied.');
@@ -180,7 +183,6 @@ function draw(still) {
   listMoves(); graph();
   $('first').disabled = $('back').disabled = !r.at; $('next').disabled = $('latest').disabled = r.at === r.moves.length;
 }
-export const resultText = g => ({ '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'a draw' })[g.result] ?? 'unfinished';
 
 const listMoves = () => moveList($('moves'), r.moves, r.at, i => { leave(); r.at = i; draw(true); if (!r.data) run(); }, r.judged, KINDS);
 
@@ -209,7 +211,7 @@ function graph() {
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const pts = r.data.scores.map((_, i) => `${x(i).toFixed(1)} ${y(i).toFixed(1)}`).join('L');
   const dots = r.judged.map((j, i) => ['brilliant', 'great', 'tricky', ...WEAK.slice(1)].includes(j.kind) ? `<circle cx="${x(i + 1)}" cy="${Math.max(5, Math.min(H - 5, y(i + 1)))}" r="4.500" fill="${KINDS[j.kind].color}" stroke="#062a33" stroke-width="1.500"/>` : '').join('');
-  svg.innerHTML = `<path d="M0 ${H}L${pts}L${W} ${H}z" fill="#ffe6d2"/><path d="M0 ${H / 2}H${W}" stroke="#7fa9b0" stroke-dasharray="3 4"/><path d="M${x(r.at)} 0V${H}" stroke="#ff8d52" stroke-width="2.500"/>${dots}`;
+  svg.innerHTML = `<path d="M0 ${H}L${pts}L${W} ${H}z" fill="#fffaf3"/><path d="M0 ${H / 2}H${W}" stroke="#8fa3a8" stroke-dasharray="3 4"/><path d="M${x(r.at)} 0V${H}" stroke="var(--accent)" stroke-width="3"/>${dots}`;
 }
 
 /* ---- trying other moves ---- */
@@ -227,7 +229,7 @@ async function explore(fen, line) {
   if (!r.game && !line.length) { gauge(null); return; }
   const back = r.game ? '<button type="button" id="return">Back to the game</button>' : '<button type="button" id="undoSide">Take back</button><button type="button" id="return">Start over</button>';
   if (!$('coach')) {
-    $('panel').innerHTML = `<div id="coach" class="coach"></div><ol id="side" class="moves"></ol><div class="tools"><button type="button" id="turn">Flip board</button></div>`;
+    $('panel').innerHTML = `<div class="perch">${portrait('minerva', { cut: true })}<div id="coach" class="coach"></div></div><section class="card"><ol id="side" class="moves"></ol><div class="tools"><button type="button" id="turn">Flip board</button></div></section>`;
     $('turn').onclick = flipBoard;
   }
   if ($('side')) moveList($('side'), line, line.length, () => {});

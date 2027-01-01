@@ -2,6 +2,7 @@
 import { Board } from './board.js';
 import { pieceSprite } from './pieces.js';
 import { setSound } from './sound.js';
+import { setScene, setDread, fitScene } from './scenes.js';
 import { settings, saveSettings } from './store.js';
 import { $, say } from './ui.js';
 import * as play from './play.js';
@@ -20,20 +21,22 @@ function route() {
   if (view === 'review') review.hide();
   if (view === 'games') games.hide();
   view = name;
-  $('stage').hidden = name === 'games'; $('archive').hidden = name !== 'games';
+  $('archive').hidden = name !== 'games';
+  if (name === 'games') { $('stage').hidden = $('choose').hidden = true; setScene('home'); setDread(0); }
   for (const a of document.querySelectorAll('nav a')) a.hash === '#' + name ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
-  if (name === 'games') { document.body.classList.remove('choosing'); document.documentElement.style.setProperty('--dread', '0%'); games.show(); }
+  scrollTo(0, 0);
+  if (name === 'games') games.show();
   else { const id = target; target = null; name === 'play' ? play.show() : review.show(id); }
 }
 
 function applySettings() {
-  document.documentElement.dataset.board = settings.theme;
+  document.documentElement.dataset.board = settings.board;
   setSound(settings.sound);
   $('sound').setAttribute('aria-pressed', settings.sound); $('sound').textContent = settings.sound ? 'Sound on' : 'Sound off';
-  $('theme').value = settings.theme;
+  $('theme').value = settings.board;
 }
 $('sound').onclick = () => { saveSettings({ sound: !settings.sound }); applySettings(); };
-$('theme').onchange = e => { saveSettings({ theme: e.target.value }); applySettings(); };
+$('theme').onchange = e => { saveSettings({ board: e.target.value }); applySettings(); };
 
 addEventListener('keydown', e => {
   if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -46,7 +49,11 @@ addEventListener('keydown', e => {
 function start(state) {
   review.draft.text = state?.draft ?? '';
   applySettings();
-  play.setup(board, go); review.setup(board, (site, name) => { go('games'); games.lookup(site, name); }); games.setup(go);
+  const fit = new ResizeObserver(fitScene);
+  for (const id of ['choose', 'archive', 'stage']) fit.observe($(id));
+  addEventListener('resize', fitScene);
+  const search = (site, name) => { go('games'); games.lookup(site, name); };
+  play.setup(board, go, search); review.setup(board, search); games.setup(go);
   addEventListener('hashchange', route);
   route();
 }

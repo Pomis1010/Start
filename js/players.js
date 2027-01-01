@@ -118,7 +118,7 @@ async function fromChesscom(p, add, signal, room) {
 
 async function fromLichess(p, add, signal, room) {
   const pull = async (query, each) => {
-    const res = await get(`https://lichess.org/api/games/user/${encodeURIComponent(p.name)}?pgnInJson=true&opening=true&accuracy=true&clocks=false&evals=false&${query}`, p, signal);
+    const res = await get(`https://lichess.org/api/games/user/${encodeURIComponent(p.name)}?pgnInJson=true&opening=true&accuracy=true&lastFen=true&clocks=false&evals=false&${query}`, p, signal);
     const reader = res.body.getReader(), text = new TextDecoder();
     let rest = '', n = 0;
     for (;;) {
@@ -162,13 +162,13 @@ function chesscomGame(g, p) {
   const slug = header(g.pgn, 'ECOUrl').split('/openings/')[1] ?? '', a = g.accuracies;
   return entry(p, g.uuid ?? g.url, g.pgn, {
     time: g.end_time * 1000, speed: g.time_class ?? '', variant: g.rules && g.rules !== 'chess' ? g.rules : null,
-    opening: slug.replace(/(?:-|\.{3})\d+\..*$/, '').replaceAll('-', ' ').trim(), given: a ? [a.white, a.black] : null,
+    fen: g.fen ?? null, opening: slug.replace(/(?:-|\.{3})\d+\..*$/, '').replaceAll('-', ' ').trim(), given: a ? [a.white, a.black] : null,
   });
 }
 function lichessGame(g, p) {
   const a = ['white', 'black'].map(s => g.players?.[s]?.analysis?.accuracy);
   return g.pgn ? entry(p, g.id, g.pgn, {
     time: g.createdAt, speed: g.speed ?? '', variant: ['standard', 'fromPosition'].includes(g.variant) ? null : g.variant,
-    opening: g.opening?.name ?? '', given: a[0] != null && a[1] != null ? a : null,
+    fen: g.lastFen ?? null, opening: g.opening?.name ?? '', given: a[0] != null && a[1] != null ? a : null,
   }) : null;
 }

@@ -3,36 +3,47 @@
 <head>
 <meta charset="utf-8">
 <title>Rookery chess</title>
-<meta name="claude:search" content="A chess site where every computer opponent is a bird, from a clumsy sparrow fledgling to a sweet duckling with a frightening secret. Play with or without a clock, take moves back, ask for hints, and review any game for free with accuracy, move grades, a winning-chances graph and mistake practice. Look up a chess.com or Lichess username to list that player's games, or paste a PGN, then filter and sort by result, accuracy, brilliant or tricky moves. Deep teal page with a peach and orange board. Also: chess bots, game review, analysis board.">
+<meta name="claude:search" content="An illustrated chess site where every computer opponent is a bird with its own world, from a sparrow's garden to a duckling's pond that darkens as it wins. Pick a bird, play with or without a clock, and review any game for free with accuracy, move grades and mistake practice. Look up a chess.com or Lichess username to list, filter and sort that player's games, or paste a PGN. Bright flat illustration with colours that change per bird. Also: chess bots, game review, analysis board.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Play chess against twelve birds and review every game for free.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ff8d52'/%3E%3Cpath d='M8 7h4v3h2V7h4v3h2V7h4v7l-3 2 1 9H10l1-9-3-2z' fill='%23083640'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Gabarito:wght@400;500;600;700;800&display=swap">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+<div id="scene" aria-hidden="true"></div>
 <header>
-  <a class="logo" href="#play"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M7 4h7v5h5V4h7v5h5V4h7v11l-5 4 2 11H10l2-11-5-4z" fill="#ff8d52"/><path d="M19 22c0-6 8-8 11-4l5 1-4 3c-1 4-3 5-6 5s-6-1-6-5z" fill="#083640"/></svg>Rookery</a>
+  <a class="logo" href="#play"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M7 4h7v5h5V4h7v5h5V4h7v11l-5 4 2 11H10l2-11-5-4z" fill="currentColor"/><path d="M19 22c0-6 8-8 11-4l5 1-4 3c-1 4-3 5-6 5s-6-1-6-5z" fill="var(--deep)"/></svg>Rookery</a>
   <nav aria-label="Main"><a href="#play">Play</a><a href="#games">Games</a><a href="#review">Review</a></nav>
-  <div class="prefs"><label for="theme" class="sr">Board colours</label><select id="theme"><option value="kingfisher">Kingfisher board</option><option value="flamingo">Flamingo board</option><option value="slate">Slate board</option></select><button type="button" id="sound" aria-pressed="true">Sound on</button></div>
+  <div class="prefs"><label for="theme" class="sr">Board colours</label><select id="theme"><option value="habitat">Habitat board</option><option value="kingfisher">Kingfisher board</option><option value="flamingo">Flamingo board</option><option value="slate">Slate board</option></select><button type="button" id="sound" aria-pressed="true">Sound on</button></div>
 </header>
 
-<main id="stage">
+<main id="choose" hidden>
+  <section class="poster">
+    <div class="star"><div id="bigbird"></div><q id="greeting"></q></div>
+    <div class="bill"><h1>Choose your opponent</h1><div id="about"></div><div id="terms"></div>
+      <button type="button" class="main" id="start">Play</button><button type="button" class="plain" id="pair">Two players on this board</button></div>
+  </section>
+  <div class="shelf"><div id="roster" class="roster" role="radiogroup" aria-label="Opponents"></div></div>
+  <section class="nest"><div><h2>Look up any player</h2><p>Type a chess.com or Lichess name to see their games, then review the ones that interest you.</p><div id="nestLookup"></div></div><div id="recent"></div></section>
+</main>
+
+<main id="stage" hidden>
   <section class="table" aria-label="Chess board">
     <div class="strip" id="far"></div>
     <div class="row"><div id="gauge" role="img" hidden><div></div><span></span></div>
-      <div id="board" tabindex="0" role="application" aria-label="Chess board. Arrow keys move the cursor, Enter picks up and puts down a piece."></div></div>
+      <div class="frame"><div id="board" tabindex="0" role="application" aria-label="Chess board. Arrow keys move the cursor, Enter picks up and puts down a piece."></div></div></div>
     <div class="strip" id="near"></div>
   </section>
   <aside id="panel"></aside>
 </main>
 
 <main id="archive" hidden>
-  <h1>Games</h1>
-  <div id="lookup"></div>
-  <div id="shelves" class="shelves" hidden></div>
+  <div class="banner"><h1>Games</h1><div id="lookup"></div></div>
+  <div class="sheet"><div id="shelves" class="shelves" hidden></div>
   <div id="status" aria-live="polite"></div>
+  <div id="record" class="record" hidden></div>
   <div id="none"><p>Nothing of your own here yet. Finish a game, paste one in, or look up a player above. Every game can be reviewed for free, as often as you like.</p><p class="tools"><a class="button main" href="#play">Play a game</a><a class="button" href="#review">Paste a PGN</a></p></div>
   <div id="shelf" hidden>
     <div class="filters">
@@ -45,7 +56,7 @@
     <ul id="list"></ul>
     <button type="button" id="more" hidden></button>
     <p class="fine">Accuracy and special moves are for the player whose games these are. Everything is kept in this browser only. <button type="button" id="allCopy" class="link">Copy this list as PGN</button></p>
-  </div>
+  </div></div>
 </main>
 
 <footer>Rookery is an independent project and is not connected to chess.com or Lichess. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> (GPLv3). Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD).</footer>

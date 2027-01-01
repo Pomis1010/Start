@@ -23,6 +23,8 @@ export const KINDS = {
 // Grades for moves that cost something, and so are worth practising.
 export const WEAK = ['inaccuracy', 'mistake', 'blunder', 'miss', 'missedwin'];
 
+export const resultText = g => ({ '1-0': 'White won', '0-1': 'Black won', '1/2-1/2': 'a draw' })[g.result] ?? 'unfinished';
+
 const isMate = s => Math.abs(s) > MATE - 1000;
 
 // Chance of White winning, 0 to 100. The curve is the one Lichess publishes for its accuracy figure.
