@@ -8,8 +8,8 @@ const SVG = 'http://www.w3.org/2000/svg';
 export class Board {
   constructor(root) {
     this.root = root;
-    root.innerHTML = '<div class="marks"></div><div class="coords" aria-hidden="true"></div><div class="men"></div><svg class="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="badge" hidden></div><div class="promo" hidden></div>';
-    [this.marks, this.coords, this.men, this.svg, this.badge, this.promo] = root.children;
+    root.innerHTML = '<svg class="squares" viewBox="0 0 8 8" aria-hidden="true"><path class="dk" d="' + Array.from({ length: 32 }, (_, i) => `M${(i % 4) * 2 + 1 - (i >> 2) % 2} ${i >> 2}h1v1h-1z`).join('') + '"/></svg><div class="marks"></div><div class="coords" aria-hidden="true"></div><div class="men"></div><svg class="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg><div class="badge" hidden></div><div class="promo" hidden></div>';
+    [, this.marks, this.coords, this.men, this.svg, this.badge, this.promo] = root.children;
     this.pieces = new Map();     // square -> { code, el }
     this.turnedRound = false;
     this.movable = null;         // 'w', 'b', 'both' or null
@@ -62,7 +62,9 @@ export class Board {
       }
       now.set(sq, p);
     }
-    for (const [, p] of spare) p.el.remove();
+    for (const [sq, p] of spare) { if (!still && last && sq === last.to) this.#puff(sq, p.code[0]); p.el.remove(); }
+    for (const p of old.values()) p.el.classList.remove('land');
+    if (!still && last) now.get(last.to)?.el.classList.add('land');
     this.pieces = now;
     for (const [sq, p] of now) {
       p.el.classList.toggle('still', still || p === this.dropped);
@@ -73,13 +75,21 @@ export class Board {
     this.#paint();
   }
 
+  // A puff of feathers where a piece was taken.
+  #puff(sq, side) {
+    const d = document.createElement('div'), [x, y] = this.at(sq);
+    d.className = 'puff ' + side; d.style.cssText = `left:${(x + .5) * 12.5}%;top:${(y + .5) * 12.5}%`;
+    d.innerHTML = Array.from({ length: 8 }, (_, i) => `<i style="--a:${i * 45 + Math.random() * 30}deg;--far:${40 + Math.random() * 45}px"></i>`).join('');
+    this.root.append(d); setTimeout(() => d.remove(), 800);
+  }
+
   face(side) {
     const turned = side === 'b';
     if (this.turnedRound !== turned || !this.coords.childElementCount) {
       this.turnedRound = turned;
       for (const [sq, p] of this.pieces) { p.el.classList.add('still'); this.#place(p.el, sq); }
       this.coords.innerHTML = [...Array(8).keys()].map(i =>
-        `<i class="${i % 2 ? 'l' : 'd'}" style="left:${i * 12.5}%;bottom:0">${this.name(i, 7)[0]}</i><i class="r ${i % 2 ? 'd' : 'l'}" style="top:${i * 12.5}%;left:0">${this.name(0, i)[1]}</i>`).join('');
+        `<i class="f" style="left:${i * 12.5}%">${this.name(i, 7)[0]}</i><i class="r" style="top:${i * 12.5}%">${this.name(0, i)[1]}</i>`).join('');
       this.#paint();
     }
   }

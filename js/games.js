@@ -1,13 +1,12 @@
 // The Games page: your own games and any player you look up, with filters, sorting and bulk reviews.
 import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
-import { KINDS, analyse, summarise } from './analysis.js';
+import { KINDS, analyse, summarise, resultText } from './analysis.js';
 import { portrait } from './birds.js';
 import { pieceSvg } from './pieces.js';
 import * as players from './players.js';
-import { resultText } from './review.js';
 import { games, settings, saveSettings } from './store.js';
-import { $, esc, toast, copy, segmented, lookupForm, wireLookup } from './ui.js';
+import { $, esc, toast, copy, segmented, lookupForm, wireLookup, mini } from './ui.js';
 
 const PAGE = 60, FEW = 25;
 const crew = Array.from({ length: Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 2) - 1)) }, () => new Engine());
@@ -83,6 +82,7 @@ function frame() {
   $('shelves').hidden = tabs.length < 2;
   $('shelves').innerHTML = tabs.map(([k, t, c]) => `<button type="button" data-key="${esc(k)}" aria-pressed="${k === (p?.key ?? '')}">${esc(t)}${c == null ? '' : ` <small>${number(c)}</small>`}</button>`).join('');
   $('status').innerHTML = (trouble ? `<p class="error" role="alert">${esc(trouble)}</p>` : '') + (p ? `<p>${p.loading ? `Loading games: ${number(n)} so far` : p.done ? `All ${number(n)} games by ${esc(p.name)}` : `The newest ${number(n)} games by ${esc(p.name)}`}</p>${p.loading ? '<button type="button" data-do="stop">Stop</button>' : `${p.done ? '<button type="button" data-do="new">Check for new games</button>' : '<button type="button" data-do="older">Load older games</button>'}<button type="button" data-do="forget" class="plain">Remove player</button>`}` : '');
+  record();
   $('none').hidden = n > 0 || !!p; $('shelf').hidden = !n;
   list();
 }
@@ -118,6 +118,25 @@ function sorted() {
   return keyed.sort(([a], [b]) => a == null ? (b == null ? 0 : 1) : b == null ? -1 : (a - b) * way).map(x => x[1]);
 }
 
+// Games saved before positions were kept get theirs when they scroll into view.
+const sight = new IntersectionObserver(seen => {
+  for (const { target, isIntersecting } of seen) {
+    if (!isIntersecting) continue;
+    sight.unobserve(target);
+    const g = games.get(target.dataset.id);
+    try { const c = new Chess(); c.loadPgn(g.pgn); g.fen = c.fen(); games.save(g); target.querySelector('.tile').outerHTML = mini(g.fen, g.you ?? 'w'); } catch {}
+  }
+}, { rootMargin: '200px' });
+
+// Wins, draws and losses as one bar, with the average accuracy and the favourite opening.
+function record() {
+  const all = shelf().filter(g => ['win', 'draw', 'loss'].includes(outcome(g))), n = { win: 0, draw: 0, loss: 0 }, opened = new Map();
+  for (const g of all) { n[outcome(g)]++; if (g.opening) opened.set(g.opening, (opened.get(g.opening) ?? 0) + 1); }
+  const marks = shelf().map(accuracy).filter(x => x != null), top = [...opened].sort((a, b) => b[1] - a[1])[0];
+  $('record').hidden = all.length < 3;
+  $('record').innerHTML = `<div><b>${Math.round(n.win / all.length * 100)}%</b><span>of ${number(all.length)} games won</span><div class="wdl" role="img" aria-label="${n.win} won, ${n.draw} drawn, ${n.loss} lost">${['win', 'draw', 'loss'].map(k => n[k] ? `<i class="${k}" style="flex:${n[k]}"></i>` : '').join('')}</div></div>${marks.length ? `<div><b>${(marks.reduce((a, b) => a + b, 0) / marks.length).toFixed(1)}</b><span>average accuracy over ${number(marks.length)} game${marks.length > 1 ? 's' : ''}</span></div>` : ''}${top && top[1] > 1 ? `<div><b class="words">${esc(top[0])}</b><span>favourite opening, ${number(top[1])} times</span></div>` : ''}`;
+}
+
 /* ---- drawing ---- */
 function list() {
   const found = sorted(), left = due().length, done = shelf().filter(g => g.review).length;
@@ -132,6 +151,7 @@ function list() {
     : `<p>${hunting ? `${pick.brilliant || pick.tricky ? 'Brilliant and tricky moves are found by reviewing a game.' : 'Games without an accuracy come last until they are reviewed.'} ` : ''}${number(done)} of ${number(shelf().length)} reviewed.</p>${left > FEW ? `<button type="button" data-do="few" class="main">Review the next ${FEW}</button><button type="button" data-do="every">Review all ${number(left)}</button>` : `<button type="button" data-do="every" class="main">Review ${left === 1 ? 'the last one' : `all ${left}`}</button>`}`;
   const keepRow = document.activeElement?.closest?.('#list li')?.dataset.id, keepDo = document.activeElement?.dataset?.do;
   $('list').innerHTML = found.slice(0, limit).map(row).join('') || `<li class="none">${(pick.brilliant || pick.tricky) && left ? 'None found yet. Review more games to look for them.' : 'No games match.'}</li>`;
+  for (const li of $('list').children) { const g = li.dataset.id && games.get(li.dataset.id); if (g && !g.fen && reviewable(g)) sight.observe(li); }
   if (keepRow) $('list').querySelector(`li[data-id="${CSS.escape(keepRow)}"] [data-do="${keepDo}"]`)?.focus({ preventScroll: true });
   $('more').hidden = found.length <= limit;
   $('more').textContent = `Show more (${number(found.length - limit)} left)`;
@@ -141,7 +161,7 @@ function row(g) {
   const o = outcome(g), s = sum(g), acc = accuracy(g), who = (n, e) => `${esc(n)}${e ? ` <small>${esc(e)}</small>` : ''}`;
   const marks = s ? ['brilliant', 'tricky'].map(k => [KINDS[k], count(g, k)]).filter(x => x[1]).map(([k, n]) => `<i style="background:${k.color}" title="${k.name}">${k.icon}</i>${n}`).join(' ') : '';
   const about = [g.opening || 'Unnamed opening', `${Math.ceil(g.moves / 2)} moves`, g.speed, (g.date ?? '').replaceAll('.', '-').replaceAll('-??', '')].filter(Boolean).map(esc).join(', ');
-  const tile = g.player ? `<span class="tile ${g.you ?? 'w'}">${pieceSvg((g.you ?? 'w') + 'k')}</span>` : portrait(g.bot ?? 'you');
+  const tile = `<span class="shot">${g.fen && !g.variant ? mini(g.fen, g.you ?? 'w') : `<span class="tile">${pieceSvg((g.you ?? 'w') + 'k')}</span>`}${g.bot ? portrait(g.bot) : ''}</span>`;
   return `<li data-id="${esc(g.id)}">${tile}<div><b>${who(g.white, g.whiteElo)} – ${who(g.black, g.blackElo)}</b><small>${about}</small></div>
 <span class="how ${o}">${{ win: 'Win', loss: 'Loss', draw: 'Draw' }[o] ?? (g.variant ? 'Variant' : esc(resultText(g)))}</span><span class="marks2">${marks}</span>
 <span class="acc">${acc != null ? `${acc.toFixed(1)}<small>${s ? 'accuracy' : esc(players.SITES[players.player(g.player)?.site] ?? 'accuracy')}</small>` : ''}</span>

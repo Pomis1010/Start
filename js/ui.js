@@ -1,6 +1,7 @@
 // Small helpers shared by the three views.
 import { BOTS, VALUE } from './bots.js';
 import { portrait } from './birds.js';
+import { Chess } from '../vendor/chess.js';
 import { pieceSvg } from './pieces.js';
 import { SITES } from './players.js';
 
@@ -24,6 +25,20 @@ export async function copy(text, done) {
   catch { toast('Copying was blocked by the browser.'); }
 }
 
+// A small picture of a position.
+export function mini(fen, side = 'w') {
+  const men = new Chess(fen, { skipValidation: true }).board().flatMap((row, r) => row.map((c, f) => c && `<use href="#p-${c.color}${c.type}" x="${side === 'b' ? 7 - f : f}" y="${side === 'b' ? 7 - r : r}" width="1" height="1"/>`)).filter(Boolean).join('');
+  return `<svg class="mini" viewBox="0 0 8 8" aria-hidden="true"><rect width="8" height="8" class="lt"/><path class="dk" d="${Array.from({ length: 32 }, (_, i) => `M${(i % 4) * 2 + 1 - (i >> 2) % 2} ${i >> 2}h1v1h-1z`).join('')}"/>${men}</svg>`;
+}
+
+// Feathers drifting down the page, for a win.
+export function feathers(colors, n = 44) {
+  const box = document.createElement('div');
+  box.className = 'shower'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = Array.from({ length: n }, (_, i) => `<i style="left:${Math.random() * 100}%;--c:${colors[i % colors.length]};--d:${(Math.random() * 1.6).toFixed(2)}s;--t:${(3 + Math.random() * 2.5).toFixed(2)}s;--r:${Math.round(Math.random() * 360)}deg;--x:${Math.round(Math.random() * 160 - 80)}px"></i>`).join('');
+  document.body.append(box); setTimeout(() => box.remove(), 7500);
+}
+
 const FULL = { p: 8, n: 2, b: 2, r: 2, q: 1 };
 // What `side` has taken, and how far ahead it is.
 function haul(chess, side) {
@@ -38,7 +53,7 @@ function haul(chess, side) {
 export function strip(el, { name, note = '', bird, calm, chess, side, clock = '', turn }) {
   const { taken, lead } = haul(chess, side);
   el.classList.toggle('turn', !!turn);
-  el.innerHTML = `${portrait(bird, calm)}<div><b>${esc(name)}</b> <small>${esc(note)}</small><div class="haul" aria-label="Captured pieces">${taken.map(pieceSvg).join('')}${lead > 0 ? `<small>+${lead}</small>` : ''}</div></div>${clock ? `<time>${clock}</time>` : ''}`;
+  el.innerHTML = `${portrait(bird, { calm })}<div><b>${esc(name)}</b> <small>${esc(note)}</small><div class="haul" aria-label="Captured pieces">${taken.map(pieceSvg).join('')}${lead > 0 ? `<small>+${lead}</small>` : ''}</div></div>${clock ? `<time>${clock}</time>` : ''}`;
 }
 
 // A two-column move list. `kinds` may colour each move.

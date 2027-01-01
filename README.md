@@ -37,7 +37,8 @@ Then open http://localhost:8000.
 | File | What it does |
 | --- | --- |
 | `js/bots.js` | The birds: personalities, strength, and how each one picks a move |
-| `js/birds.js`, `js/pieces.js` | The drawings |
+| `js/birds.js`, `js/pieces.js` | The drawings of the birds and pieces |
+| `js/scenes.js` | Each bird's habitat: the picture behind the page and the colours that go with it |
 | `js/board.js` | The board: dragging, clicking, keyboard, arrows |
 | `js/play.js`, `js/review.js`, `js/games.js` | The three pages |
 | `js/players.js` | Finds a player's public games on chess.com and Lichess |

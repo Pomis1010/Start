@@ -5,7 +5,7 @@ const mem = {};
 function read(key, fallback) { try { return JSON.parse(localStorage.getItem('rookery.' + key)) ?? fallback; } catch { return mem[key] ?? fallback; } }
 function write(key, value) { mem[key] = value; try { localStorage.setItem('rookery.' + key, JSON.stringify(value)); return true; } catch { return false; } }
 
-export const settings = { sound: true, theme: 'kingfisher', depth: 12, user: '', bot: 'puddle', side: 'w', clock: '0', site: 'chesscom', shelf: '', ...read('settings', {}) };
+export const settings = { sound: true, board: 'habitat', depth: 12, user: '', bot: 'puddle', side: 'w', clock: '0', site: 'chesscom', shelf: '', ...read('settings', {}) };
 export const saveSettings = o => { Object.assign(settings, o); write('settings', settings); };
 
 export const live = { get: () => read('live', null), set: v => write('live', v) };
