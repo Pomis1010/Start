@@ -45,7 +45,7 @@ export function moveList(el, moves, at, pick, judged, KINDS) {
   const cell = (m, i) => {
     if (!m) return '<span></span>';
     const k = judged && KINDS[judged[i].kind], loud = k && !['best', 'excellent', 'good', 'book', 'forced'].includes(judged[i].kind);
-    return `<button type="button" data-i="${i}"${i === at - 1 ? ' aria-current="true"' : ''}${loud ? ` style="color:${k.color}" title="${k.name}"` : ''}>${m.san}${loud ? ` <i>${k.icon}</i>` : ''}</button>`;
+    return `<button type="button" data-i="${i}"${i === at - 1 ? ' aria-current="true"' : ''}${k ? ` title="${k.name}"${loud ? ` style="color:${k.color}"` : ''}` : ''}>${m.san}${k ? ` <i${loud ? '' : ` style="color:${k.color}"`}>${k.icon}</i><span class="sr">${k.name}</span>` : ''}</button>`;
   };
   const rows = [], lead = moves[0]?.color === 'b' ? 1 : 0, first = +(moves[0]?.before.split(' ')[5] ?? 1);
   for (let i = -lead; i < moves.length; i += 2) rows.push(`<li><span>${first + (i + lead) / 2}</span>${cell(moves[i], i)}${cell(moves[i + 1], i + 1)}</li>`);
