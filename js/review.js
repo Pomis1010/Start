@@ -2,22 +2,21 @@
 import { Chess } from '../vendor/chess.js';
 import { uci } from './bots.js';
 import { Engine, MATE } from './engine.js';
-import { KINDS, analyse, judge, accuracyOf, explain, scoreText, winChance, finalScore, sanOf } from './analysis.js';
+import { KINDS, WEAK, analyse, judge, accuracyOf, summarise, explain, scoreText, winChance, finalScore, sanOf } from './analysis.js';
 import { openingName } from './openings.js';
 import { games, settings, saveSettings } from './store.js';
 import { soundFor } from './sound.js';
-import { $, esc, say, toast, copy, strip, moveList } from './ui.js';
+import { $, esc, say, toast, copy, strip, moveList, lookupForm, wireLookup } from './ui.js';
 
 const engine = new Engine();
-const ERRORS = ['miss', 'mistake', 'blunder'];
 const SAMPLE = '[Event "Paris Opera"]\n[Date "1858.??.??"]\n[White "Paul Morphy"]\n[Black "Duke of Brunswick and Count Isouard"]\n[Result "1-0"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 9. Bg5 b5 10. Nxb5 cxb5 11. Bxb5+ Nbd7 12. O-O-O Rd8 13. Rxd7 Rxd7 14. Rd1 Qe6 15. Bxd7+ Nxd7 16. Qb8+ Nxb8 17. Rd8# 1-0';
-let board, r = null, shown = false;
+let board, lookup, r = null, shown = false;
 export const draft = { text: '' };
 
 const other = s => s === 'w' ? 'b' : 'w';
 const observer = new ResizeObserver(() => graph());
 
-export function setup(theBoard) { board = theBoard; }
+export function setup(theBoard, search) { board = theBoard; lookup = search; }
 export function show(id) {
   shown = true;
   document.body.classList.remove('choosing');
@@ -50,13 +49,16 @@ function landing() {
   board.movable = null; board.face('w'); board.arrows([]);
   begin(new Chess(), null);
   $('panel').innerHTML = `<h1>Review any game, free</h1>
-<p>Paste a game below. On chess.com, open the game, choose Share, then copy the PGN. One PGN or a whole file of them both work.</p>
-<label for="pgn">PGN</label><textarea id="pgn" rows="7" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 ..."></textarea>
+${lookupForm('seek', settings)}
+<h2>Or paste a game</h2>
+<p>On chess.com, open the game, choose Share, then copy the PGN. One PGN or a whole file of them both work.</p>
+<label for="pgn">PGN</label><textarea id="pgn" rows="4" spellcheck="false" placeholder="1. e4 e5 2. Nf3 Nc6 ..."></textarea>
 <label for="user">Your username in those games (optional)</label><input id="user" autocomplete="off" value="${esc(settings.user)}">
 <p id="pgnError" class="error" role="alert" hidden></p>
 <button type="button" class="main" id="add">Review</button>
 <div class="tools"><label class="file">Open a .pgn file<input type="file" id="file" accept=".pgn,.txt"></label><button type="button" id="sample">Try a famous game</button></div>
 <p class="fine">Or just move the pieces to explore from the starting position.</p>`;
+  wireLookup('seek', lookup);
   $('pgn').value = draft.text;
   $('pgn').oninput = e => { draft.text = e.target.value; };
   $('user').onchange = e => saveSettings({ user: e.target.value });
@@ -66,7 +68,7 @@ function landing() {
     if (!added.length) { $('pgnError').textContent = 'That does not read as a chess game. Check that the whole PGN was copied, moves included.'; $('pgnError').hidden = false; return; }
     draft.text = '';
     if (added.length > 1 || failed) toast(`Added ${added.length} game${added.length > 1 ? 's' : ''}${failed ? `, and skipped ${failed} that could not be read` : ''}.`);
-    if (added.length > 1) location.hash = 'games'; else open(added[0].id);
+    if (added.length > 1) { saveSettings({ shelf: '' }); location.hash = 'games'; } else open(added[0].id);
   };
   $('add').onclick = () => take($('pgn').value);
   $('sample').onclick = () => take(SAMPLE);
@@ -84,7 +86,8 @@ export function open(id) {
   const game = games.get(id);
   if (!game) return landing();
   engine.cancel();
-  const c = new Chess(); c.loadPgn(game.pgn);
+  const c = new Chess();
+  try { c.loadPgn(game.pgn); } catch { toast('That game could not be read.'); return landing(); }
   begin(c, game); panel(); draw(true);
   if (!r.data) run();
 }
@@ -100,7 +103,7 @@ async function run(depth = +settings.depth) {
     });
   } catch (e) { if (mine === r && $('barText')) $('barText').textContent = e.message; return; }
   if (!data) return;
-  mine.game.review = data; games.save();
+  mine.game.review = data; summarise(mine.game); games.save(mine.game);
   if (mine !== r || !shown) return;
   r.data = data; r.judged = judge(r.moves, data);
   panel(); draw(true); say('Review ready.');
@@ -111,7 +114,7 @@ function panel() {
   const { game, judged } = r;
   if (!game) return landing();
   const two = ['w', 'b'], acc = judged && two.map(s => accuracyOf(judged, s));
-  const counts = judged && Object.keys(KINDS).map(k => [k, ...two.map(s => judged.filter(j => j.side === s && j.kind === k).length)]).filter(x => x[1] + x[2]);
+  const counts = judged && Object.keys(KINDS).map(k => [k, ...two.map(s => judged.filter(j => j.side === s && j.kind === k).length)]);
   const wrong = judged ? mistakes().length : 0;
   $('panel').innerHTML = `<div id="coach" class="coach"></div>
 <div class="nav"><button type="button" id="first" aria-label="First position">⏮</button><button type="button" id="back" aria-label="Back one move">◀</button><button type="button" id="next" aria-label="Forward one move">▶</button><button type="button" id="latest" aria-label="Last position">⏭</button></div>
@@ -119,14 +122,15 @@ ${judged ? `<svg id="graph" class="graph" role="img" aria-label="Who was winning
 ${wrong ? `<button type="button" class="main" id="practise">Practise ${wrong} weak move${wrong > 1 ? 's' : ''}</button>` : ''}
 <ol id="moves" class="moves"></ol>
 <table class="score"><thead><tr><th scope="col">${esc(game.white)}</th><td></td><th scope="col">${esc(game.black)}</th></tr></thead><tbody><tr class="big"><td>${acc[0]?.toFixed(1) ?? '–'}</td><th scope="row">Accuracy</th><td>${acc[1]?.toFixed(1) ?? '–'}</td></tr>
-${counts.map(([k, w, b]) => `<tr><td>${w}</td><th scope="row"><i style="background:${KINDS[k].color}">${KINDS[k].icon}</i>${KINDS[k].name}</th><td>${b}</td></tr>`).join('')}</tbody></table>`
+${counts.map(([k, w, b]) => `<tr${w + b ? '' : ' class="zero"'}><td>${w}</td><th scope="row"><i style="background:${KINDS[k].color}">${KINDS[k].icon}</i>${KINDS[k].name}</th><td>${b}</td></tr>`).join('')}</tbody></table>`
     : `<div class="wait"><progress id="bar" value="0" max="1"></progress><p id="barText">Waking the engine</p></div><ol id="moves" class="moves"></ol>`}
-<div class="tools"><button type="button" id="turn">Flip board</button><button type="button" id="pgnCopy">Copy PGN</button>${judged && r.data.depth < 16 ? '<button type="button" id="deeper">Look deeper</button>' : ''}<button type="button" id="another">Another game</button></div>
+<div class="tools"><button type="button" id="turn">Flip board</button><button type="button" id="pgnCopy">Copy PGN</button>${judged && r.data.depth < 16 ? '<button type="button" id="deeper">Look deeper</button>' : ''}<button type="button" id="another">${game.player ? 'Back to games' : 'Another game'}</button></div>
+${judged ? `<details><summary>What the grades mean</summary><dl>${Object.values(KINDS).map(k => `<dt><i style="background:${k.color}">${k.icon}</i>${k.name}</dt><dd>${k.means}</dd>`).join('')}</dl></details>` : ''}
 ${judged ? '<p class="fine">Accuracy comes from winning chances, so it will differ a little from other sites.</p>' : ''}`;
   $('first').onclick = () => step(-999); $('back').onclick = () => step(-1); $('next').onclick = () => step(1); $('latest').onclick = () => step(999);
   $('turn').onclick = flipBoard;
   $('pgnCopy').onclick = () => copy(game.pgn, 'PGN copied.');
-  $('another').onclick = () => { engine.cancel(); landing(); };
+  $('another').onclick = () => { engine.cancel(); if (game.player) { r = null; location.hash = 'games'; } else landing(); };
   if ($('deeper')) $('deeper').onclick = () => run(16);
   if ($('practise')) $('practise').onclick = practise;
   observer.disconnect();
@@ -204,7 +208,7 @@ function graph() {
   const W = svg.clientWidth, H = 84, n = r.moves.length, x = i => i / n * W, y = i => H - winChance(r.data.scores[i]) / 100 * H;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const pts = r.data.scores.map((_, i) => `${x(i).toFixed(1)} ${y(i).toFixed(1)}`).join('L');
-  const dots = r.judged.map((j, i) => [...ERRORS, 'brilliant'].includes(j.kind) ? `<circle cx="${x(i + 1)}" cy="${Math.max(5, Math.min(H - 5, y(i + 1)))}" r="4.500" fill="${KINDS[j.kind].color}" stroke="#062a33" stroke-width="1.500"/>` : '').join('');
+  const dots = r.judged.map((j, i) => ['brilliant', 'great', 'tricky', ...WEAK.slice(1)].includes(j.kind) ? `<circle cx="${x(i + 1)}" cy="${Math.max(5, Math.min(H - 5, y(i + 1)))}" r="4.500" fill="${KINDS[j.kind].color}" stroke="#062a33" stroke-width="1.500"/>` : '').join('');
   svg.innerHTML = `<path d="M0 ${H}L${pts}L${W} ${H}z" fill="#ffe6d2"/><path d="M0 ${H / 2}H${W}" stroke="#7fa9b0" stroke-dasharray="3 4"/><path d="M${x(r.at)} 0V${H}" stroke="#ff8d52" stroke-width="2.500"/>${dots}`;
 }
 
@@ -253,7 +257,7 @@ function sanLine(fen, pv) {
 }
 
 /* ---- practising mistakes ---- */
-const mistakes = () => r.judged.map((j, i) => i).filter(i => ['inaccuracy', ...ERRORS].includes(r.judged[i].kind) && r.data.best[i] && (!r.game.you || r.judged[i].side === r.game.you));
+const mistakes = () => r.judged.map((j, i) => i).filter(i => WEAK.includes(r.judged[i].kind) && r.data.best[i] && (!r.game.you || r.judged[i].side === r.game.you));
 function practise() {
   r.side = null; r.practice = { list: mistakes(), n: 0, done: false, text: '' };
   drawPractice(true);

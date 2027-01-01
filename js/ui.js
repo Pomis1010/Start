@@ -2,6 +2,7 @@
 import { BOTS, VALUE } from './bots.js';
 import { portrait } from './birds.js';
 import { pieceSvg } from './pieces.js';
+import { SITES } from './players.js';
 
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -45,7 +46,7 @@ export function moveList(el, moves, at, pick, judged, KINDS) {
   const cell = (m, i) => {
     if (!m) return '<span></span>';
     const k = judged && KINDS[judged[i].kind], loud = k && !['best', 'excellent', 'good', 'book', 'forced'].includes(judged[i].kind);
-    return `<button type="button" data-i="${i}"${i === at - 1 ? ' aria-current="true"' : ''}${loud ? ` style="color:${k.color}" title="${k.name}"` : ''}>${m.san}${loud ? ` <i>${k.icon}</i>` : ''}</button>`;
+    return `<button type="button" data-i="${i}"${i === at - 1 ? ' aria-current="true"' : ''}${k ? ` title="${k.name}"${loud ? ` style="color:${k.color}"` : ''}` : ''}>${m.san}${k ? ` <i${loud ? '' : ` style="color:${k.color}"`}>${k.icon}</i><span class="sr">${k.name}</span>` : ''}</button>`;
   };
   const rows = [], lead = moves[0]?.color === 'b' ? 1 : 0, first = +(moves[0]?.before.split(' ')[5] ?? 1);
   for (let i = -lead; i < moves.length; i += 2) rows.push(`<li><span>${first + (i + lead) / 2}</span>${cell(moves[i], i)}${cell(moves[i + 1], i + 1)}</li>`);
@@ -54,5 +55,10 @@ export function moveList(el, moves, at, pick, judged, KINDS) {
   const now = el.querySelector('[aria-current]');
   if (now) el.scrollTop = now.offsetTop - el.clientHeight / 2; else if (!at) el.scrollTop = 0;
 }
+
+// The "find a player" form, used on the Games and Review pages.
+export const lookupForm = (id, { site }) => `<form id="${id}">${segmented(id + 'Site', 'Find a player\u2019s games', Object.entries(SITES), site)}
+<div class="search"><label class="sr" for="${id}Name">Username</label><input id="${id}Name" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="31" placeholder="Username"><button type="submit" class="main">Find games</button></div></form>`;
+export const wireLookup = (id, act) => { $(id).onsubmit = e => { e.preventDefault(); const name = $(id + 'Name').value; if (name.trim()) act($(id).querySelector(':checked').value, name); else $(id + 'Name').focus(); }; };
 
 export const segmented = (name, label, options, value) => `<fieldset class="seg"><legend>${label}</legend><div>${options.map(([v, t]) => `<input type="radio" name="${name}" id="${name}-${v}" value="${v}"${v === value ? ' checked' : ''}><label for="${name}-${v}">${t}</label>`).join('')}</div></fieldset>`;

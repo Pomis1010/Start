@@ -8,6 +8,7 @@ A chess site that runs entirely in the browser. Twelve bird opponents, all unloc
 
 - **Play** against a bird, or share the board with a friend. Optional clock, take-backs and hints.
 - **Review** any game: accuracy, a grade and a short explanation for each move, a winning-chances graph, and practice on the weak moves.
+- **Find a player** by chess.com or Lichess username and see their games. Filter by win, draw, loss or other, show only games with brilliant or tricky moves, and sort by accuracy.
 - **Bring your own games** by pasting a PGN or opening a `.pgn` file. Several games at once is fine.
 - **Games** keeps everything you finish or import, and can review the lot in one go.
 
@@ -39,6 +40,7 @@ Then open http://localhost:8000.
 | `js/birds.js`, `js/pieces.js` | The drawings |
 | `js/board.js` | The board: dragging, clicking, keyboard, arrows |
 | `js/play.js`, `js/review.js`, `js/games.js` | The three pages |
+| `js/players.js` | Finds a player's public games on chess.com and Lichess |
 | `js/analysis.js` | Accuracy, move grades and explanations |
 | `js/engine.js` | Talks to the chess engine |
 
@@ -47,4 +49,6 @@ Then open http://localhost:8000.
 - `vendor/stockfish`: [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), lite single-threaded build, unmodified. GPLv3, see `vendor/stockfish/Copying.txt`. If you share copies of this site, that licence applies to the engine files.
 - `vendor/chess.js`: [chess.js 1.4](https://github.com/jhlywa/chess.js). BSD 2-Clause, see `vendor/chess.LICENSE.txt`.
 
-Rookery is an independent project and is not connected to chess.com. The name, birds, pieces and page design are original.
+- Player search uses the public game feeds of [chess.com](https://www.chess.com/news/view/published-data-api) and [Lichess](https://lichess.org/api). It needs no account or key.
+
+Rookery is an independent project and is not connected to chess.com or Lichess. The name, birds, pieces and page design are original.
