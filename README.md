@@ -1,2 +1,50 @@
 # Start
+
 New to github.
+
+## Rookery chess
+
+A chess site that runs entirely in the browser. Twelve bird opponents, all unlocked, and free reviews of any game.
+
+- **Play** against a bird, or share the board with a friend. Optional clock, take-backs and hints.
+- **Review** any game: accuracy, a grade and a short explanation for each move, a winning-chances graph, and practice on the weak moves.
+- **Bring your own games** by pasting a PGN or opening a `.pgn` file. Several games at once is fine.
+- **Games** keeps everything you finish or import, and can review the lot in one go.
+
+Games are saved in your browser only. Use "Copy all as PGN" on the Games page to back them up.
+
+### Put it online with GitHub Pages
+
+1. Merge this branch into `main`.
+2. In the repository, open **Settings**, then **Pages**.
+3. Under "Build and deployment", choose **Deploy from a branch**, pick `main` and `/ (root)`, and save.
+
+GitHub shows the address on that page after a minute or two.
+
+### Run it on your computer
+
+Opening `index.html` directly will not work, because browsers block the chess engine on local files. Serve the folder instead:
+
+```
+python3 -m http.server 8000
+```
+
+Then open http://localhost:8000.
+
+### Where things are
+
+| File | What it does |
+| --- | --- |
+| `js/bots.js` | The birds: personalities, strength, and how each one picks a move |
+| `js/birds.js`, `js/pieces.js` | The drawings |
+| `js/board.js` | The board: dragging, clicking, keyboard, arrows |
+| `js/play.js`, `js/review.js`, `js/games.js` | The three pages |
+| `js/analysis.js` | Accuracy, move grades and explanations |
+| `js/engine.js` | Talks to the chess engine |
+
+### Credits
+
+- `vendor/stockfish`: [Stockfish.js 19](https://github.com/nmrugg/stockfish.js), lite single-threaded build, unmodified. GPLv3, see `vendor/stockfish/Copying.txt`. If you share copies of this site, that licence applies to the engine files.
+- `vendor/chess.js`: [chess.js 1.4](https://github.com/jhlywa/chess.js). BSD 2-Clause, see `vendor/chess.LICENSE.txt`.
+
+Rookery is an independent project and is not connected to chess.com. The name, birds, pieces and page design are original.
