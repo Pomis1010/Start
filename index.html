@@ -6,9 +6,13 @@
 <meta name="claude:search" content="An illustrated chess site where every computer opponent is a bird with its own world, from a sparrow's garden to a duckling's pond that darkens as it wins. Pick a bird, play with or without a clock, and review any game for free with accuracy, move grades and mistake practice. Look up a chess.com or Lichess username to list, filter and sort that player's games, or paste a PGN. Bright flat illustration with colours that change per bird. Also: chess bots, game review, analysis board.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Play chess against twelve birds and review every game for free.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23ff8d52'/%3E%3Cpath d='M8 7h4v3h2V7h4v3h2V7h4v7l-3 2 1 9H10l1-9-3-2z' fill='%23083640'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Gabarito:wght@400;500;600;700;800&display=swap">
+<meta name="theme-color" content="#0d4455">
+<meta name="apple-mobile-web-app-title" content="Rookery">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/favicon-48.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/gabarito.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/caprasimo.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -26,7 +30,8 @@
       <button type="button" class="main" id="start">Play</button><button type="button" class="plain" id="pair">Two players on this board</button></div>
   </section>
   <div class="shelf"><div id="roster" class="roster" role="radiogroup" aria-label="Opponents"></div></div>
-  <section class="nest"><div><h2>Look up any player</h2><p>Type a chess.com or Lichess name to see their games, then review the ones that interest you.</p><div id="nestLookup"></div></div><div id="recent"></div></section>
+  <section class="nest"><div><h2>Look up any player</h2><p>Type a chess.com or Lichess name to see their games, then review the ones that interest you.</p><div id="nestLookup"></div></div><div id="recent"></div>
+    <div id="getApp" hidden><img src="icons/icon-192.png" alt="" width="96" height="96"><div><h2>Get the app</h2><p>Put Rookery on your home screen. It opens full screen, and you can play the birds and review games without internet.</p><ol id="appSteps" hidden></ol></div><button type="button" class="main" id="install" aria-controls="appSteps">Install Rookery</button></div></section>
 </main>
 
 <main id="stage" hidden>
