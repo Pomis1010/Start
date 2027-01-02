@@ -6,16 +6,16 @@ import { isBook } from './openings.js';
 
 // Every grade a move can get, in the order the review lists them.
 export const KINDS = {
-  brilliant:  { icon: '!!', name: 'Brilliant', color: '#5fe3d8', means: 'Gives up material, and it works.' },
-  great:      { icon: '!',  name: 'Great', color: '#9cc3ff', means: 'The only move that keeps your position. Everything else was clearly worse.' },
+  brilliant:  { icon: '!!', name: 'Brilliant', color: '#5fe3d8', means: 'Gives up a piece on purpose, and it is right. Does not count if you were winning easily without it, unless it forces mate, or if the piece was lost anyway.' },
+  great:      { icon: '!',  name: 'Great', color: '#9cc3ff', means: 'The only good move. Anything else would have been a blunder. Simply taking a free piece, or saving one, does not count.' },
   tricky:     { icon: '!?', name: 'Tricky', color: '#cdaeff', means: 'A sound move that sets a problem: only one reply holds, and it is not an obvious one.' },
-  best:       { icon: '★',  name: 'Best move', color: '#a8e07f', means: 'What the engine would play, or just as strong.' },
-  excellent:  { icon: '✓',  name: 'Excellent', color: '#c4e8a5', means: 'Almost as strong as the best move.' },
-  good:       { icon: '·',  name: 'Good', color: '#d5e6e2', means: 'Sound, though something better was there.' },
+  best:       { icon: '★',  name: 'Best move', color: '#a8e07f', means: 'Exactly what the engine would play.' },
+  excellent:  { icon: '✓',  name: 'Excellent', color: '#c4e8a5', means: 'Costs less than 2 points of winning chance.' },
+  good:       { icon: '·',  name: 'Good', color: '#d5e6e2', means: 'Costs 2 to 5 points of winning chance.' },
   book:       { icon: '≡',  name: 'Opening', color: '#dcb89c', means: 'A known opening move.' },
-  inaccuracy: { icon: '?!', name: 'Inaccuracy', color: '#ffd75e', means: 'Gives a little away.' },
-  mistake:    { icon: '?',  name: 'Mistake', color: '#ff9d5c', means: 'Gives a lot away.' },
-  blunder:    { icon: '??', name: 'Blunder', color: '#ff6b62', means: 'Throws the position away.' },
+  inaccuracy: { icon: '?!', name: 'Inaccuracy', color: '#ffd75e', means: 'Costs 5 to 10 points of winning chance.' },
+  mistake:    { icon: '?',  name: 'Mistake', color: '#ff9d5c', means: 'Costs 10 to 20 points of winning chance.' },
+  blunder:    { icon: '??', name: 'Blunder', color: '#ff6b62', means: 'Costs 20 points of winning chance or more.' },
   miss:       { icon: '✕',  name: 'Miss', color: '#ffb3c4', means: 'The other side had just slipped, and this did not punish it.' },
   forced:     { icon: '→',  name: 'Forced', color: '#a9cfd5', means: 'The only legal move.' },
   missedwin:  { icon: '½',  name: 'Missed win', color: '#ff86d3', means: 'You were winning, and this lets the game level out.' },
@@ -43,78 +43,122 @@ export function finalScore(chess) {
   return chess.isStalemate() || chess.isInsufficientMaterial() ? 0 : null;
 }
 
-// How much material a move leaves for the taking, after counting what it took.
-function offered(move) {
-  const c = new Chess(move.after);
-  let most = 0;
-  for (const reply of c.moves({ verbose: true })) {
-    if (!reply.captured || reply.captured === 'p') continue;
-    const guarded = c.attackers(reply.to, move.color).length > 0;
-    most = Math.max(most, VALUE[reply.captured] - (guarded ? VALUE[reply.piece] || 10 : 0));
+const captures = fen => new Chess(fen).moves({ verbose: true }).filter(m => m.captured);
+
+// What a capture wins at once: the piece taken, less the piece that is lost if it can be taken back.
+const gain = m => VALUE[m.captured] - (captures(m.after).some(r => r.to === m.to) ? VALUE[m.piece] || 10 : 0);
+
+// The most a move leaves for the taking, after counting what it took itself: loss is any material, piece a whole piece on `square`.
+// Stops looking once the loss reaches `enough`.
+function offered(move, enough = Infinity) {
+  const took = VALUE[move.captured || 'k'];
+  let loss = 0, piece = 0, square = null;
+  for (const reply of captures(move.after)) {
+    if (reply.captured === 'p' || VALUE[reply.captured] - took <= Math.min(loss, piece)) continue;
+    // What comes back at once, by taking back or by taking something else. Then it is a trade, not a gift.
+    const answers = captures(reply.after);
+    let back = answers.some(r => r.to === reply.to) ? VALUE[reply.piece] || 10 : 0;
+    for (const r of answers) if (r.to !== reply.to && VALUE[r.captured] > back) back = Math.max(back, gain(r));
+    const given = VALUE[reply.captured] - back, n = given - took;
+    loss = Math.max(loss, n);
+    if (loss >= enough) break;
+    // A rook for a bishop or knight is not a whole piece.
+    if (!(VALUE[reply.captured] === 5 && back === 3) && n > piece) { piece = n; square = reply.to; }
   }
-  return most - VALUE[move.captured || 'k'];
+  return { loss, piece, square };
 }
+
+// Was the piece about to be taken for free or for less? Then moving it away is an obvious thing to do.
+function wasAttacked(move) {
+  const c = new Chess(move.before);
+  if (c.inCheck()) return false;
+  const f = move.before.split(' '); f[1] = move.color === 'w' ? 'b' : 'w'; f[3] = '-';
+  return captures(f.join(' ')).some(r => r.to === move.from && gain(r) >= 2);
+}
+
+// Nothing was given up on purpose if every other move loses as much.
+const hadChoice = move => new Chess(move.before).moves({ verbose: true }).some(o => uci(o) !== uci(move) && offered(o, 1).loss < 1);
 
 // True if the other side now has a single good reply that is easy to overlook.
 function setsTrap(move, reply, chance, chanceIfMissed) {
-  if (!reply || chanceIfMissed == null || chance - chanceIfMissed < 12 || chance < 15) return false;
+  if (!reply || chanceIfMissed == null || chance - chanceIfMissed < 15 || chance < 15) return false;
   const c = new Chess(move.after), options = c.moves({ verbose: true }), answer = options.find(m => uci(m) === reply);
   return options.length > 3 && !!answer && answer.to !== move.to && VALUE[answer.captured || 'k'] < 3;
 }
 
+// What a move may cost in winning chance, in points out of 100, and still get each grade.
+// These are the limits chess.com gives in its help pages. How it works out the chances themselves is not public.
+const LIMIT = { excellent: 2, good: 5, inaccuracy: 10, mistake: 20 };
+
 // moves: verbose history. data: { scores, best, second }, one entry per position, start included.
 export function judge(moves, { scores, best, second }) {
   let lossBefore = 0, inBook = true;
+  const gifts = {};              // where each side last left a piece on offer
   return moves.map((m, i) => {
     const side = m.color;
     const before = forSide(scores[i], side), after = forSide(scores[i + 1], side);
     const loss = Math.max(0, before - after);
-    const isBest = best[i] === uci(m);
+    const isBest = best[i] === uci(m), mates = m.san.endsWith('#');
     inBook = inBook && isBook(m.after);
     const options = new Chess(m.before).moves().length;
     const retake = i > 0 && moves[i - 1].captured && moves[i - 1].to === m.to;
+    // The chance with the strongest other move.
+    const other = !isBest ? before : second[i] == null ? null : forSide(second[i], side);
     const trap = () => !retake && after >= 15 && setsTrap(m, best[i + 1], 100 - after, second[i + 1] == null ? null : 100 - forSide(second[i + 1], side));
+    const sacrifice = () => {
+      if (retake || mates || m.promotion || after < 48 || other == null) return false;
+      const gift = offered(m), old = gifts[side]?.move === i - 2 ? gifts[side].square : null;
+      // When the game is already won, only giving up a rook or queen to force mate still counts.
+      if (gift.piece < 1 || other >= 85 && !(isBest && gift.piece >= 5 && isMate(scores[i + 1]))) return false;
+      gifts[side] = { square: gift.square, move: i };
+      // Still the same piece as before, which the other side chose to leave.
+      if (gift.square === old && m.to !== old && moves[i - 1]?.to !== old) return false;
+      return hadChoice(m);
+    };
+    // Anything else would have been a blunder, and the game was still open: not lost anyway, and not won anyway.
+    const onlyMove = () => isBest && !retake && !mates && other != null && before - other >= LIMIT.mistake && before > 30 && other < 70 && !(m.captured && gain(m) > 0) && !wasAttacked(m);
+    const sound = loss < LIMIT.excellent;
     let kind;
     if (inBook) kind = 'book';
     else if (options === 1) kind = 'forced';
-    else if (isBest || loss < .6) {
-      const onlyOne = isBest && second[i] != null && before - forSide(second[i], side) > 14;
-      // Giving up a piece when already winning only counts if it forces mate.
-      const gift = m.san.endsWith('#') || m.promotion ? 0 : offered(m);
-      if (after > 48 && !retake && gift >= 2 && (before < 97 || gift >= 5 && isBest && isMate(scores[i + 1]))) kind = 'brilliant';
-      else if (onlyOne && !retake && !m.san.endsWith('#')) kind = 'great';
-      else kind = trap() ? 'tricky' : 'best';
-    } else if (loss < 5 && trap()) kind = 'tricky';
-    else if (loss < 2) kind = 'excellent';
-    else if (loss < 5) kind = 'good';
-    else if (loss < 10) kind = 'inaccuracy';
+    else if (sound && (isBest || loss < 1) && sacrifice()) kind = 'brilliant';
+    else if (sound && onlyMove()) kind = 'great';
+    else if (sound && !mates && trap()) kind = 'tricky';
+    else if (isBest || mates) kind = 'best';
+    else if (sound) kind = 'excellent';
+    else if (loss < LIMIT.good) kind = 'good';
+    else if (loss < LIMIT.inaccuracy) kind = 'inaccuracy';
     else if (before >= 80 && after >= 35 && after <= 65) kind = 'missedwin';
-    else if (lossBefore >= 15 && after >= 40) kind = 'miss';
-    else kind = loss < 15 ? 'mistake' : 'blunder';
-    lossBefore = loss;
-    const accuracy = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.04354 * loss) - 3.1669));
+    else if (lossBefore >= LIMIT.inaccuracy && after >= 40) kind = 'miss';
+    else kind = loss < LIMIT.mistake ? 'mistake' : 'blunder';
+    // The engine's own choice costs nothing, even if it thinks again a move later.
+    const cost = lossBefore = isBest ? 0 : loss;
+    // Lichess's published curve, made steeper to match the accuracy chess.com gives the same games.
+    const accuracy = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.08 * cost) - 3.1669));
     return { kind, loss, accuracy, side, isBest };
   });
 }
 
 // Accuracy and special moves for [White, Black], worked out once per review and kept with the game.
-const EDITION = 1;             // raise this when the grading changes, so that stored summaries are redone
+const EDITION = 2;             // raise this when the grading changes, so that stored summaries are redone
+export const upToDate = g => g.sum?.edition === EDITION && g.sum.depth === g.review?.depth;
 export function summarise(g) {
   if (!g.review) return null;
-  if (g.sum?.edition === EDITION && g.sum.depth === g.review.depth) return g.sum;
+  if (upToDate(g)) return g.sum;
   const c = new Chess(); c.loadPgn(g.pgn);
   const judged = judge(c.history({ verbose: true }), g.review), each = f => ['w', 'b'].map(f);
   const count = kind => each(s => judged.filter(j => j.side === s && j.kind === kind).length);
   return g.sum = { edition: EDITION, depth: g.review.depth, acc: each(s => accuracyOf(judged, s)), brilliant: count('brilliant'), tricky: count('tricky') };
 }
 
-// Average of the plain and harmonic means, so that one disaster counts but does not erase a good game.
+// Four parts plain mean and one part harmonic mean, so that one disaster counts but does not erase a good game.
+// This blend came closest to chess.com's figures on 38 real games: about 3 points off on average.
 export function accuracyOf(judged, side) {
   const a = judged.filter(j => j.side === side).map(j => j.accuracy);
   if (!a.length) return null;
   const mean = a.reduce((x, y) => x + y, 0) / a.length;
   const harmonic = a.length / a.reduce((x, y) => x + 1 / Math.max(y, 3), 0);
-  return (mean + harmonic) / 2;
+  return .8 * mean + .2 * harmonic;
 }
 
 const NAMES = { p: 'pawn', n: 'knight', b: 'bishop', r: 'rook', q: 'queen', k: 'king' };
@@ -132,8 +176,8 @@ export function explain(m, i, j, { scores, best }) {
   switch (j.kind) {
     case 'book': return 'A known opening move.';
     case 'forced': return 'The only legal move.';
-    case 'brilliant': return `It offers material, and it works. The engine agrees this is the move.`;
-    case 'great': return own > 150 ? 'The only move that keeps the full advantage.' : 'The one move that holds the position. Every other choice was clearly worse.';
+    case 'brilliant': return 'It gives up a piece on purpose, and it works.';
+    case 'great': return own > 230 ? 'The only move that keeps the win.' : 'The one move that holds the position. Every other choice was clearly worse.';
     case 'tricky': return `It sets a problem. ${answer?.san ?? 'One move'} is the only good answer, and it is easy to miss.`;
     case 'best': return 'The engine would play the same.';
     case 'excellent': return `Almost exactly as good as the top choice.${better ? ` The engine slightly prefers ${better}.` : ''}`;

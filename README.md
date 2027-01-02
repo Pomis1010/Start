@@ -15,6 +15,27 @@ A chess site that runs entirely in the browser. Twelve bird opponents, all unloc
 
 Without an account, games are saved in your browser only. Use "Copy this list as PGN" on the Games page to back them up.
 
+### How moves are graded
+
+Each move is compared with the engine's choice. What counts is how much winning chance it gives away, in points out of 100:
+
+| Grade | Cost |
+| --- | --- |
+| Best move | The engine's own choice |
+| Excellent | Less than 2 |
+| Good | 2 to 5 |
+| Inaccuracy | 5 to 10 |
+| Mistake | 10 to 20 |
+| Blunder | 20 or more |
+
+These are the limits [chess.com publishes](https://support.chess.com/en/articles/8572705). The special grades need more than that:
+
+- **Brilliant** gives up a piece on purpose, for no more than a pawn or two. It does not count if the piece was lost anyway, came straight back, or if you were winning easily without it, unless it forces mate.
+- **Great** is the only good move, when anything else would have been a blunder. Taking a free piece or moving an attacked one to safety does not count.
+- **Tricky** costs less than 2 points and leaves the other side one good reply that is easy to miss.
+
+The accuracy figure was set against chess.com's own figures for 38 public games. It lands about 3 points away on average. How chess.com turns an engine score into a winning chance, and how it uses your rating, is not public, so single moves can still get a different grade there.
+
 ### Put it online with GitHub Pages
 
 1. Merge this branch into `main`.

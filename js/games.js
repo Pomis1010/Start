@@ -1,7 +1,7 @@
 // The Games page: your own games and any player you look up, with filters, sorting and bulk reviews.
 import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
-import { KINDS, analyse, summarise, resultText } from './analysis.js';
+import { KINDS, analyse, summarise, upToDate, resultText } from './analysis.js';
 import { portrait } from './birds.js';
 import { pieceSvg } from './pieces.js';
 import * as players from './players.js';
@@ -94,10 +94,20 @@ const reviewable = g => !g.variant && !g.unreadable && g.moves > 0;
 const due = () => matches(false).filter(g => !g.review && reviewable(g));
 const side = (g, pair) => g.you ? pair[g.you === 'w' ? 0 : 1] : null;
 
+// Reviews graded by older rules are graded again one at a time, so that a long list does not freeze the page.
+const older = new Set();
+function regrade() {
+  const [g] = older;
+  if (!shown) return older.clear();
+  older.delete(g);
+  if (g.review && !upToDate(g)) { summarise(g); games.save(g); }
+  older.size ? setTimeout(regrade, 20) : (record(), list());
+}
 function sum(g) {
-  const old = g.sum, s = summarise(g);
-  if (s && s !== old) games.save(g);
-  return s;
+  if (!g.review || upToDate(g)) return g.review ? g.sum : null;
+  if (g.sum) { older.add(g); if (older.size === 1) setTimeout(regrade, 20); return g.sum; }
+  summarise(g); games.save(g);
+  return g.sum;
 }
 function accuracy(g) {
   const pair = sum(g)?.acc ?? g.given;
