@@ -4,9 +4,10 @@ New to github.
 
 ## Rookery chess
 
-A chess site that runs entirely in the browser. Twelve bird opponents, all unlocked, and free reviews of any game.
+A chess site that runs entirely in the browser. Twelve bird opponents and five coaches, all unlocked, and free reviews of any game.
 
 - **Play** against a bird, or share the board with a friend. Optional clock, take-backs and hints.
+- **Learn with a coach.** Hazel (400), Rosa (1000), Captain Brisk (1400), Tock (1800) and Professor Marrow (2300) grade every move while you play, say what they think of it out loud, and let you try again.
 - **Review** any game: accuracy, a grade and a short explanation for each move, a winning-chances graph, and practice on the weak moves.
 - **Find a player** by chess.com or Lichess username and see their games. Filter by win, draw, loss or other, show only games with brilliant or tricky moves, and sort by accuracy.
 - **Bring your own games** by pasting a PGN or opening a `.pgn` file. Several games at once is fine.
@@ -35,6 +36,12 @@ These are the limits [chess.com publishes](https://support.chess.com/en/articles
 - **Tricky** costs less than 2 points and leaves the other side one good reply that is easy to miss.
 
 The accuracy figure was set against chess.com's own figures for 38 public games. It lands about 3 points away on average. How chess.com turns an engine score into a winning chance, and how it uses your rating, is not public, so single moves can still get a different grade there.
+
+### The coaches' voices
+
+The coaches speak with the voices that are already on the player's device, so there are no sound files. That means a coach sounds different on an iPad than on a Windows laptop, and on a device without English voices the accent will be wrong. Everything they say is also written in the speech bubble. "Voice on" beside the board switches the speech off, and so does "Sound on" at the top.
+
+The lines, and the voices each coach prefers, are in `js/coaches.js`. Each grade needs at least one line.
 
 ### Put it online with GitHub Pages
 
@@ -78,7 +85,8 @@ Then open http://localhost:8000.
 | File | What it does |
 | --- | --- |
 | `js/bots.js` | The birds: personalities, strength, and how each one picks a move |
-| `js/birds.js`, `js/pieces.js` | The drawings of the birds and pieces |
+| `js/coaches.js`, `js/voice.js` | The coaches: strength, style and lines, and reading the lines aloud |
+| `js/birds.js`, `js/pieces.js`, `js/badges.js` | The drawings of the birds, the pieces and the grade badges |
 | `js/scenes.js` | Each bird's habitat: the picture behind the page and the colours that go with it |
 | `js/board.js` | The board: dragging, clicking, keyboard, arrows |
 | `js/play.js`, `js/review.js`, `js/games.js` | The three pages |

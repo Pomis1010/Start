@@ -6,19 +6,19 @@ import { isBook } from './openings.js';
 
 // Every grade a move can get, in the order the review lists them.
 export const KINDS = {
-  brilliant:  { icon: '!!', name: 'Brilliant', color: '#5fe3d8', means: 'Gives up a piece on purpose, and it is right. Does not count if you were winning easily without it, unless it forces mate, or if the piece was lost anyway.' },
-  great:      { icon: '!',  name: 'Great', color: '#9cc3ff', means: 'The only good move. Anything else would have been a blunder. Simply taking a free piece, or saving one, does not count.' },
-  tricky:     { icon: '!?', name: 'Tricky', color: '#cdaeff', means: 'A sound move that sets a problem: only one reply holds, and it is not an obvious one.' },
-  best:       { icon: '★',  name: 'Best move', color: '#a8e07f', means: 'Exactly what the engine would play.' },
-  excellent:  { icon: '✓',  name: 'Excellent', color: '#c4e8a5', means: 'Costs less than 2 points of winning chance.' },
-  good:       { icon: '·',  name: 'Good', color: '#d5e6e2', means: 'Costs 2 to 5 points of winning chance.' },
-  book:       { icon: '≡',  name: 'Opening', color: '#dcb89c', means: 'A known opening move.' },
-  inaccuracy: { icon: '?!', name: 'Inaccuracy', color: '#ffd75e', means: 'Costs 5 to 10 points of winning chance.' },
-  mistake:    { icon: '?',  name: 'Mistake', color: '#ff9d5c', means: 'Costs 10 to 20 points of winning chance.' },
-  blunder:    { icon: '??', name: 'Blunder', color: '#ff6b62', means: 'Costs 20 points of winning chance or more.' },
-  miss:       { icon: '✕',  name: 'Miss', color: '#ffb3c4', means: 'The other side had just slipped, and this did not punish it.' },
-  forced:     { icon: '→',  name: 'Forced', color: '#a9cfd5', means: 'The only legal move.' },
-  missedwin:  { icon: '½',  name: 'Missed win', color: '#ff86d3', means: 'You were winning, and this lets the game level out.' },
+  brilliant:  { name: 'Brilliant', color: '#5fe3d8', means: 'Gives up a piece on purpose, and it is right. Does not count if you were winning easily without it, unless it forces mate, or if the piece was lost anyway.' },
+  great:      { name: 'Great', color: '#9cc3ff', means: 'The only good move. Anything else would have been a blunder. Simply taking a free piece, or saving one, does not count.' },
+  tricky:     { name: 'Tricky', color: '#cdaeff', means: 'A sound move that sets a problem: only one reply holds, and it is not an obvious one.' },
+  best:       { name: 'Best move', color: '#a8e07f', means: 'Exactly what the engine would play.' },
+  excellent:  { name: 'Excellent', color: '#c4e8a5', means: 'Costs less than 2 points of winning chance.' },
+  good:       { name: 'Good', color: '#d5e6e2', means: 'Costs 2 to 5 points of winning chance.' },
+  book:       { name: 'Opening', color: '#dcb89c', means: 'A known opening move.' },
+  inaccuracy: { name: 'Inaccuracy', color: '#ffd75e', means: 'Costs 5 to 10 points of winning chance.' },
+  mistake:    { name: 'Mistake', color: '#ff9d5c', means: 'Costs 10 to 20 points of winning chance.' },
+  blunder:    { name: 'Blunder', color: '#ff6b62', means: 'Costs 20 points of winning chance or more.' },
+  miss:       { name: 'Miss', color: '#ffb3c4', means: 'The other side had just slipped, and this did not punish it.' },
+  forced:     { name: 'Forced', color: '#a9cfd5', means: 'The only legal move.' },
+  missedwin:  { name: 'Missed win', color: '#ff86d3', means: 'You were winning, and this lets the game level out.' },
 };
 // Grades for moves that cost something, and so are worth practising.
 export const WEAK = ['inaccuracy', 'mistake', 'blunder', 'miss', 'missedwin'];
@@ -91,10 +91,13 @@ function setsTrap(move, reply, chance, chanceIfMissed) {
 const LIMIT = { excellent: 2, good: 5, inaccuracy: 10, mistake: 20 };
 
 // moves: verbose history. data: { scores, best, second }, one entry per position, start included.
-export function judge(moves, { scores, best, second }) {
+export const judge = (moves, data) => moves.map(grader(data));
+
+// Grades the moves of one game in order, one call per move. Move i needs the scores up to position i + 1.
+export function grader({ scores, best, second }) {
   let lossBefore = 0, inBook = true;
   const gifts = {};              // where each side last left a piece on offer
-  return moves.map((m, i) => {
+  return (m, i, moves) => {
     const side = m.color;
     const before = forSide(scores[i], side), after = forSide(scores[i + 1], side);
     const loss = Math.max(0, before - after);
@@ -136,7 +139,7 @@ export function judge(moves, { scores, best, second }) {
     // Lichess's published curve, made steeper to match the accuracy chess.com gives the same games.
     const accuracy = Math.max(0, Math.min(100, 103.1668 * Math.exp(-0.08 * cost) - 3.1669));
     return { kind, loss, accuracy, side, isBest };
-  });
+  };
 }
 
 // Accuracy and special moves for [White, Black], worked out once per review and kept with the game.
@@ -193,19 +196,22 @@ export function explain(m, i, j, { scores, best }) {
   return `This costs about ${Math.round(j.loss)} points of winning chance.${why}${instead}`;
 }
 
+// Scores one position of a game: the one before move i. Resolves to null if cancelled.
+export async function measure(engine, moves, i, { depth, start }) {
+  const c = new Chess(i < moves.length ? moves[i].before : moves[i - 1]?.after ?? start), end = finalScore(c);
+  if (end != null) return { score: end, best: null, second: null };
+  const r = await engine.search({ fen: start, moves: moves.slice(0, i).map(uci), depth, multipv: 2, whiteToMove: c.turn() === 'w' });
+  return r && { score: r.lines[0].score, best: r.best, second: r.lines[1]?.score ?? null };
+}
+
 // Scores every position of a game. Calls step(done, total); resolves to null if cancelled.
-export async function analyse(engine, moves, { depth, start }, step) {
-  const scores = [], best = [], second = [], played = moves.map(uci);
+export async function analyse(engine, moves, options, step) {
+  const data = { scores: [], best: [], second: [], depth: options.depth };
   for (let i = 0; i <= moves.length; i++) {
-    const c = new Chess(i < moves.length ? moves[i].before : moves[i - 1]?.after ?? start);
-    const end = finalScore(c);
-    if (end != null) { scores.push(end); best.push(null); second.push(null); }
-    else {
-      const r = await engine.search({ fen: start, moves: played.slice(0, i), depth, multipv: 2, whiteToMove: c.turn() === 'w' });
-      if (!r) return null;
-      scores.push(r.lines[0].score); best.push(r.best); second.push(r.lines[1]?.score ?? null);
-    }
+    const p = await measure(engine, moves, i, options);
+    if (!p) return null;
+    data.scores.push(p.score); data.best.push(p.best); data.second.push(p.second);
     step?.(i + 1, moves.length + 1);
   }
-  return { scores, best, second, depth };
+  return data;
 }

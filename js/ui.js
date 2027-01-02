@@ -1,5 +1,7 @@
 // Small helpers shared by the three views.
 import { BOTS, VALUE } from './bots.js';
+import { COACHES } from './coaches.js';
+import { badge } from './badges.js';
 import { portrait } from './birds.js';
 import { Chess } from '../vendor/chess.js';
 import { pieceSvg } from './pieces.js';
@@ -7,7 +9,7 @@ import { SITES } from './players.js';
 
 export const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-export const botById = id => BOTS.find(b => b.id === id);
+export const botById = id => [...BOTS, ...COACHES].find(b => b.id === id);
 export const say = text => { $('spoken').textContent = text; };
 export const today = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}.${z(d.getMonth() + 1)}.${z(d.getDate())}`; };
 
@@ -56,12 +58,12 @@ export function strip(el, { name, note = '', bird, calm, chess, side, clock = ''
   el.innerHTML = `${portrait(bird, { calm })}<div><b>${esc(name)}</b> <small>${esc(note)}</small><div class="haul" aria-label="Captured pieces">${taken.map(pieceSvg).join('')}${lead > 0 ? `<small>+${lead}</small>` : ''}</div></div>${clock ? `<time>${clock}</time>` : ''}`;
 }
 
-// A two-column move list. `kinds` may colour each move.
+// A two-column move list. `judged` holds the grades, and may stop before the last move.
 export function moveList(el, moves, at, pick, judged, KINDS) {
   const cell = (m, i) => {
     if (!m) return '<span></span>';
-    const k = judged && KINDS[judged[i].kind], loud = k && !['best', 'excellent', 'good', 'book', 'forced'].includes(judged[i].kind);
-    return `<button type="button" data-i="${i}"${i === at - 1 ? ' aria-current="true"' : ''}${k ? ` title="${k.name}"${loud ? ` style="color:${k.color}"` : ''}` : ''}>${m.san}${k ? ` <i${loud ? '' : ` style="color:${k.color}"`}>${k.icon}</i><span class="sr">${k.name}</span>` : ''}</button>`;
+    const k = KINDS?.[judged?.[i]?.kind], loud = k && !['best', 'excellent', 'good', 'book', 'forced'].includes(judged[i].kind);
+    return `<button type="button" data-i="${i}"${i === at - 1 ? ' aria-current="true"' : ''}${k ? ` title="${k.name}"${loud ? ` style="color:${k.color}"` : ''}` : ''}>${m.san}${k ? `${badge(judged[i].kind)}<span class="sr">${k.name}</span>` : ''}</button>`;
   };
   const rows = [], lead = moves[0]?.color === 'b' ? 1 : 0, first = +(moves[0]?.before.split(' ')[5] ?? 1);
   for (let i = -lead; i < moves.length; i += 2) rows.push(`<li><span>${first + (i + lead) / 2}</span>${cell(moves[i], i)}${cell(moves[i + 1], i + 1)}</li>`);

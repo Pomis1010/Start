@@ -1,7 +1,7 @@
 {
   "name": "Rookery chess",
   "short_name": "Rookery",
-  "description": "Play chess against twelve birds and review every game for free.",
+  "description": "Play chess against twelve birds and five coaches, and review every game for free.",
   "id": "./",
   "start_url": "./",
   "scope": "./",
