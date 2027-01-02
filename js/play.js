@@ -72,7 +72,7 @@ function chooser() {
 }
 
 // The newest games, under the poster.
-function recent() {
+export function recent() {
   const list = games.all().slice(0, 3);
   $('recent').innerHTML = list.length ? `<h2>Your latest games</h2><ul>${list.map(x => `<li><button type="button" data-id="${x.id}">${x.fen ? mini(x.fen, x.you ?? 'w') : ''}<span><b>${esc(x.white)} – ${esc(x.black)}</b><small>${esc(x.opening || 'Unnamed opening')}, ${resultText(x)}</small></span></button></li>`).join('')}</ul>`
     : `<h2>Every game gets a free review</h2><p>Finish a game and it appears here, with each move graded and explained. Won, lost or drawn, you can go back over it as often as you like.</p>`;

@@ -87,6 +87,11 @@ nav a { color: var(--soft); text-decoration: none; font-weight: 600; padding: 10
 nav a[aria-current] { color: var(--deep); background: var(--paper); }
 .prefs { margin-left: auto; display: flex; gap: 8px; }
 .prefs > * { font-size: 14px; }
+.prefs svg { width: 20px; height: 20px; flex: none; margin-right: 7px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+#sound [fill], #me [fill] { stroke: none; }
+#sound[aria-pressed=true] .off, #sound[aria-pressed=false] .on { display: none; }
+#me[aria-current] { background: var(--paper); color: var(--deep); }
+#me.alert { box-shadow: 0 0 0 3px var(--accent); }
 footer { background: var(--well); padding: 18px max(4vw, 16px) 24px; font-size: 14px; color: var(--soft); }
 footer a { color: inherit; }
 
@@ -213,6 +218,22 @@ time { font-weight: 700; font-size: 24px; line-height: 1.3; font-variant-numeric
 .perch { display: grid; grid-template-columns: clamp(104px, 11vw, 142px) minmax(0, 1fr); gap: 16px; align-items: end; margin-bottom: -12px; min-height: 126px; }
 .perch .bird { display: block; width: 100%; }
 .perch q { align-self: center; }
+
+/* ---- account ---- */
+#account { width: 100%; max-width: 532px; margin: 0 auto; padding: clamp(20px, 6vh, 64px) 16px 40px; }
+#account .card { padding: 24px; }
+#account form { display: grid; gap: 9px; }
+#account form .main { margin-top: 6px; min-height: 52px; font-size: 18px; }
+#account label:not(.seg label) { font-weight: 600; margin: 4px 0 -4px; }
+#account .card a { color: inherit; }
+.secret { position: relative; }
+.secret input { padding-right: 84px !important; }
+.secret button { position: absolute; right: 0; top: 0; background: none; color: var(--soft); }
+.mail { font-weight: 700; font-size: 18px; overflow-wrap: anywhere; margin-top: -6px; }
+.good { color: #c4f0a0; }
+.notice { background: var(--well); border-radius: 14px; padding: 14px; display: grid; gap: 10px; justify-items: start; }
+#account details > *:not(summary) { margin-bottom: 10px; }
+.danger { background: #ff8a80; color: #2a0705; }
 #opening:empty { display: none; }
 .moves { list-style: none; margin: 0; padding: 5px 0; max-height: 218px; overflow-y: auto; position: relative; background: var(--well); border-radius: 12px; font-variant-numeric: tabular-nums; scrollbar-color: var(--raise) transparent; scrollbar-width: thin; }
 .moves li { display: grid; grid-template-columns: 42px 1fr 1fr; align-items: center; }
@@ -339,6 +360,7 @@ progress { width: 100%; height: 14px; accent-color: var(--accent); }
   #list li > :nth-child(7) { grid-area: 3 / 3; }
   .perch { grid-template-columns: 92px minmax(0, 1fr); gap: 13px; min-height: 92px; }
 }
+@media (max-width: 1000px) { .prefs svg { margin: 0; } .prefs > :is(button, a) { padding: 8px 12px; } .prefs > :is(button, a) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 760px) { .prefs select { display: none; } }
 @media (pointer: coarse) { .prefs select { font-size: 16px; } }
 /* A tablet held upright: the board across the top, the bird and the controls side by side below it. */
@@ -349,7 +371,7 @@ progress { width: 100%; height: 14px; accent-color: var(--accent); }
   #panel > .card:only-child { grid-column: 1 / -1; }
   #panel > .perch + .card { grid-area: 1 / 2 / span 2 / 3; }
   #panel > .perch ~ .card ~ .card { grid-area: 2 / 1; }
-  .perch { grid-template-columns: clamp(92px, 13vw, 140px) minmax(0, 1fr); margin: 0; min-height: 168px; padding: 14px 16px 0; background: var(--raise); border-radius: 20px; overflow: hidden; }
+  #panel .perch { grid-template-columns: clamp(92px, 13vw, 140px) minmax(0, 1fr); margin: 0; min-height: 168px; padding: 14px 16px 0; background: var(--raise); border-radius: 20px; overflow: hidden; }
   .perch .coach { margin-bottom: 14px; }
   .moves { max-height: 154px; }
   .score thead { font-size: 13px; }
@@ -384,3 +406,14 @@ progress { width: 100%; height: 14px; accent-color: var(--accent); }
   #gauge { flex-basis: 24px; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } .puff, .shower { display: none; } }
+
+/* ---- the privacy page ---- */
+.paper { background: var(--paper); color: #2a2320; color-scheme: light; }
+.paper main { max-width: 680px; margin: 0 auto; padding: 24px 20px 60px; }
+.paper h1 { font-size: 52px; margin: 22px 0 12px; }
+.paper h2 { margin: 32px 0 8px; }
+.paper p + p, .paper ul + p { margin-top: 10px; }
+.paper ul { padding-left: 22px; margin: 8px 0; }
+.paper li { margin: 5px 0; }
+.paper a:not(.button) { color: #0d5a70; }
+.paper .button { color: var(--ink); }

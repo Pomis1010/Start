@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Each person can reach their own games and nobody else's. Everything else stays closed.
+    match /users/{uid}/games/{game} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && game.size() <= 24
+        && request.resource.data.keys().hasOnly(['game', 'gone', 'at'])
+        && request.resource.data.game is string
+        && request.resource.data.game.size() <= 300000
+        && request.resource.data.gone is bool
+        && request.resource.data.at == request.time;
+    }
+  }
+}

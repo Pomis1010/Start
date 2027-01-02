@@ -1,5 +1,6 @@
 // Turns the site into an app: offline copy, the install button, and steps for browsers that have no button of their own.
 import { games } from './store.js';
+import { active } from './cloud.js';
 
 const $ = id => document.getElementById(id);
 const inApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
@@ -19,8 +20,8 @@ export function setupInstall() {
   navigator.serviceWorker.register('sw.js').catch(() => {});
   if (inApp) { navigator.storage?.persist?.().catch(() => {}); return; }
   $('getApp').hidden = false;
-  // On Apple devices the app cannot see what Safari has saved.
-  const bring = apple && games.all().length ? ['Your saved games stay in Safari. To bring them along, use “Copy this list as PGN” on the Games page, then paste them into Review in the app.'] : [];
+  // On Apple devices the app cannot see what the browser has saved.
+  const bring = !apple ? [] : active() ? ['Open the app and sign in there. Your games come along.'] : games.all().length ? ['Your saved games stay in this browser. To bring them along, create an account here, then sign in inside the app.'] : [];
   $('appSteps').innerHTML = [...steps, ...bring].map(s => `<li>${s}</li>`).join('');
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); offer = e; $('appSteps').hidden = true; });
   addEventListener('appinstalled', () => { $('getApp').hidden = true; });

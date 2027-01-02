@@ -11,8 +11,9 @@ A chess site that runs entirely in the browser. Twelve bird opponents, all unloc
 - **Find a player** by chess.com or Lichess username and see their games. Filter by win, draw, loss or other, show only games with brilliant or tricky moves, and sort by accuracy.
 - **Bring your own games** by pasting a PGN or opening a `.pgn` file. Several games at once is fine.
 - **Games** keeps everything you finish or import, and can review the lot in one go.
+- **Accounts** are optional. Register with an email and password to have your games and reviews on every device.
 
-Games are saved in your browser only. Use "Copy all as PGN" on the Games page to back them up.
+Without an account, games are saved in your browser only. Use "Copy this list as PGN" on the Games page to back them up.
 
 ### Put it online with GitHub Pages
 
@@ -26,9 +27,20 @@ GitHub shows the address on that page after a minute or two.
 
 Open the site and press **Install Rookery** under the birds. On an iPhone or iPad, tap Share, then "Add to Home Screen". The app opens full screen, and the birds and reviews work without internet. Player search still needs a connection.
 
-Updates arrive by themselves the next time the app is opened with a connection. On iPhones and iPads the app keeps its own saved games, separate from Safari.
+Updates arrive by themselves the next time the app is opened with a connection. On iPhones and iPads the app keeps its own saved games, separate from the browser. Signing in with the same account in both brings them together.
 
 If you add a new file to `js/`, add its name to the list at the top of `sw.js` as well, or it will be missing offline.
+
+### Accounts
+
+Accounts and online games are kept in a Firebase project, on its free plan. To set it up:
+
+1. In the [Firebase console](https://console.firebase.google.com), open **Authentication** and switch on **Email/Password**.
+2. Open **Firestore**, create a database in production mode, and open its **Rules** tab. Replace everything there with the contents of `firestore.rules`, then press **Publish**.
+
+The rules are what keep each person's games private, so paste them again whenever that file changes. The key in `js/cloud.js` is not a secret: every site that uses Firebase shows it. Passwords, private keys and service account files never belong in this repository.
+
+What is stored, and how people delete it, is explained in `privacy.html`. Keep that page true if you change what is saved.
 
 ### Run it on your computer
 
@@ -52,6 +64,8 @@ Then open http://localhost:8000.
 | `js/players.js` | Finds a player's public games on chess.com and Lichess |
 | `js/analysis.js` | Accuracy, move grades and explanations |
 | `js/engine.js` | Talks to the chess engine |
+| `js/account.js`, `js/cloud.js`, `js/sync.js` | The account page, the connection to Firebase, and keeping games the same on every device |
+| `firestore.rules`, `privacy.html` | Who can reach which games online, and the privacy page |
 | `js/install.js`, `sw.js`, `manifest.json` | The installable app: install button, offline copy, name and icon |
 
 ### Credits
