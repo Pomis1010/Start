@@ -283,10 +283,10 @@ async function answer(mv) {
   const q = r.practice, n = q.n, i = q.list[n], m = r.moves[i], c = new Chess(m.before), played = c.move(mv), best = r.data.best[i];
   soundFor(played);
   board.movable = null; board.set(c.fen(), { last: played });
-  const judgeIt = (good, text) => {
+  const judgeIt = (good, text, kind = 'best') => {
     if (r?.practice !== q || q.n !== n) return;
     q.done = good; q.text = text; say(text);
-    if (good) { drawPractice(); board.set(c.fen(), { last: played }); board.stamp(played.to, KINDS.best); }
+    if (good) { drawPractice(); board.set(c.fen(), { last: played }); board.stamp(played.to, KINDS[kind]); }
     else { drawPractice(); }
   };
   if (uci(played) === best || c.isCheckmate()) return judgeIt(true, `${played.san} is exactly right.`);
@@ -296,6 +296,6 @@ async function answer(mv) {
     if (s == null) s = (await engine.search({ fen: c.fen(), depth: 13, whiteToMove: c.turn() === 'w' }))?.lines[0].score;
     if (s == null) return;
     const lost = (winChance(r.data.scores[i]) - winChance(s)) * (m.color === 'w' ? 1 : -1);
-    judgeIt(lost < 4, lost < 4 ? `${played.san} works too. The engine's choice was ${sanOf(m.before, best)}.` : `${played.san} is not it${Math.abs(s) > MATE - 1000 ? ': it runs into mate' : ''}. Try again.`);
+    judgeIt(lost < 4, lost < 4 ? `${played.san} works too. The engine's choice was ${sanOf(m.before, best)}.` : `${played.san} is not it${Math.abs(s) > MATE - 1000 ? ': it runs into mate' : ''}. Try again.`, lost < 2 ? 'excellent' : 'good');
   } catch (e) { toast(e.message); }
 }
