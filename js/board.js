@@ -1,4 +1,5 @@
 // The board: draws a position, animates between positions, and reports the moves a person makes.
+import { badge } from './badges.js';
 import { Chess } from '../vendor/chess.js';
 import { pieceSvg, PIECE_NAMES } from './pieces.js';
 
@@ -97,11 +98,13 @@ export class Board {
 
   arrows(list) { this.shown = list; this.#paint(); }
 
+  // Puts a grade's badge on a square's corner.
   stamp(sq, kind) {
     this.badge.hidden = !kind;
     if (!kind) return;
     const [x, y] = this.at(sq);
-    this.badge.textContent = kind.icon; this.badge.style.cssText = `left:${(x + 1) * 12.5}%;top:${y * 12.5}%;background:${kind.color}`;
+    this.badge.style.cssText = `left:${(x + 1) * 12.5}%;top:${y * 12.5}%`;
+    if (this.stamped !== sq + kind) { this.stamped = sq + kind; this.badge.className = 'badge ' + kind; this.badge.innerHTML = badge(kind); }
   }
 
   #mark(sq, cls) { const d = document.createElement('div'); d.className = 'sq ' + cls; this.#place(d, sq); this.marks.append(d); }

@@ -1,6 +1,7 @@
 // Starts the site and switches between its pages.
 import { Board } from './board.js';
 import { pieceSprite } from './pieces.js';
+import { badgeSprite } from './badges.js';
 import { setSound } from './sound.js';
 import { setScene, setDread, fitScene } from './scenes.js';
 import { setupInstall } from './install.js';
@@ -12,7 +13,7 @@ import * as games from './games.js';
 import * as account from './account.js';
 import * as sync from './sync.js';
 
-document.body.insertAdjacentHTML('afterbegin', pieceSprite);
+document.body.insertAdjacentHTML('afterbegin', pieceSprite + badgeSprite);
 const board = new Board($('board'));
 board.onSpeak = say;
 
@@ -40,6 +41,7 @@ function applySettings() {
   setSound(settings.sound);
   $('sound').setAttribute('aria-pressed', settings.sound); $('sound').lastElementChild.textContent = settings.sound ? 'Sound on' : 'Sound off';
   $('theme').value = settings.board;
+  play.applyVoice();
 }
 $('sound').onclick = () => { saveSettings({ sound: !settings.sound }); applySettings(); };
 $('theme').onchange = e => { saveSettings({ board: e.target.value }); applySettings(); };

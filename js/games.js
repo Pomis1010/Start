@@ -1,4 +1,5 @@
 // The Games page: your own games and any player you look up, with filters, sorting and bulk reviews.
+import { badge } from './badges.js';
 import { Chess } from '../vendor/chess.js';
 import { Engine } from './engine.js';
 import { KINDS, analyse, summarise, upToDate, resultText } from './analysis.js';
@@ -169,7 +170,7 @@ function list() {
 
 function row(g) {
   const o = outcome(g), s = sum(g), acc = accuracy(g), who = (n, e) => `${esc(n)}${e ? ` <small>${esc(e)}</small>` : ''}`;
-  const marks = s ? ['brilliant', 'tricky'].map(k => [KINDS[k], count(g, k)]).filter(x => x[1]).map(([k, n]) => `<i style="background:${k.color}" title="${k.name}">${k.icon}</i>${n}`).join(' ') : '';
+  const marks = s ? ['brilliant', 'tricky'].map(k => [k, count(g, k)]).filter(x => x[1]).map(([k, n]) => `<span title="${KINDS[k].name}">${badge(k)}${n}</span>`).join('') : '';
   const about = [g.opening || 'Unnamed opening', `${Math.ceil(g.moves / 2)} moves`, g.speed, (g.date ?? '').replaceAll('.', '-').replaceAll('-??', '')].filter(Boolean).map(esc).join(', ');
   const tile = `<span class="shot">${g.fen && !g.variant ? mini(g.fen, g.you ?? 'w') : `<span class="tile">${pieceSvg((g.you ?? 'w') + 'k')}</span>`}${g.bot ? portrait(g.bot) : ''}</span>`;
   return `<li data-id="${esc(g.id)}">${tile}<div><b>${who(g.white, g.whiteElo)} – ${who(g.black, g.blackElo)}</b><small>${about}</small></div>

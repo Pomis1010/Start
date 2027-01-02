@@ -96,7 +96,7 @@ footer { background: var(--well); padding: 18px max(4vw, 16px) 24px; font-size: 
 footer a { color: inherit; }
 
 /* ---- choosing a bird ---- */
-.poster { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; width: 100%; max-width: 1320px; margin: auto; padding: 0 max(3vw, 16px); min-height: max(430px, calc(100dvh - 252px)); align-items: center; }
+.poster { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px; width: 100%; max-width: 1320px; margin: auto; padding: 0 max(3vw, 16px); min-height: max(430px, calc(100dvh - 392px)); align-items: center; }
 .star { align-self: end; position: relative; }
 #bigbird { width: min(100%, 640px, calc(100dvh - 300px)); min-width: min(100%, 330px); }
 #bigbird .bird { display: block; width: 100%; animation: rise .55s cubic-bezier(.2, 1.3, .4, 1); }
@@ -104,7 +104,7 @@ footer a { color: inherit; }
 @keyframes rise { from { transform: translateY(38%); } }
 .bill { background: var(--deep); border-radius: 24px; padding: 24px 26px 14px; display: grid; gap: 15px; margin-block: 20px; transition: background-color .5s; }
 .bill h1 { font: 600 16px/1.3 Gabarito, sans-serif; color: var(--soft); margin-bottom: -10px; }
-.bill h2 { font-size: clamp(52px, 6.4vw, 84px); line-height: .95; color: var(--accent); }
+.bill h2 { font-size: clamp(42px, 6.4vw, 84px); line-height: .95; color: var(--accent); }
 .bill .kind { font-weight: 600; margin-top: 8px; }
 .bill .won { color: var(--accent); }
 .level { display: flex; gap: 5px; margin: 10px 0; }
@@ -114,6 +114,14 @@ footer a { color: inherit; }
 #start { min-height: 58px; font: 400 24px/1 var(--show); border-radius: 16px; }
 #pair { margin-top: -6px; }
 .shelf { position: relative; background: var(--deep); padding: 14px max(3vw, 16px) 16px; transition: background-color .5s; }
+.shelf .label { max-width: 1200px; margin: 0 auto 12px; color: var(--soft); font-size: 15px; }
+.shelf .label b { font: 400 20px/1.1 var(--show); color: var(--ink); margin-right: 5px; }
+.shelf .coaches { grid-template-columns: repeat(5, minmax(0, 1fr)); margin-bottom: 20px; }
+.shelf .coaches button { grid-template-columns: 68px minmax(0, 1fr); justify-items: start; align-content: center; column-gap: 12px; padding: 7px; text-align: left; }
+.shelf .coaches button > span { grid-row: 1 / 3; }
+.shelf .coaches b { align-self: end; font-size: 20px; margin: 0; }
+.shelf .coaches small { align-self: start; line-height: 1.3; }
+.coaches i { font-style: normal; }
 .roster { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px; max-width: 1200px; margin: auto; }
 .roster button { display: grid; justify-items: center; align-content: start; gap: 0; padding: 5px 5px 7px; line-height: 1.2; border-radius: 14px; background: var(--raise); transition: transform .18s, background-color .18s; }
 .roster button > span { position: relative; width: 100%; }
@@ -137,12 +145,21 @@ footer a { color: inherit; }
 .mini { width: 64px; height: 64px; border-radius: 6px; display: block; flex: none; }
 .lt { fill: var(--light-sq); } .dk { fill: var(--dark-sq); }
 
+/* ---- grade badges (drawn in js/badges.js) ---- */
+.grade { width: 24px; height: 24px; flex: none; vertical-align: middle; }
+.grade, symbol { overflow: visible; }
+.l, .g { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.l { stroke: var(--ink); stroke-width: 3.4; } .g { stroke: var(--face); stroke-width: 2; }
+.j { stroke: var(--ink); stroke-width: 1.8; stroke-linejoin: round; }
+
 /* ---- birds ---- */
 .eye { transform-box: fill-box; transform-origin: center; animation: blink 5.5s infinite; }
 @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.08); } }
 #bigbird .body, .perch .body { transform-origin: 50% 100%; animation: breathe 3.6s ease-in-out infinite alternate; }
 @keyframes breathe { to { transform: scale(1.012, 1.028); } }
 .hop { animation: hop .6s ease-out; } .flinch { animation: flinch .5s ease-out; } .droop { animation: droop 1s ease-out forwards; }
+.talking .body { animation: talk .19s ease-in-out infinite alternate !important; }
+@keyframes talk { to { transform: translateY(-1.5%) rotate(-1.6deg) scale(1.01, 1.035); } }
 @keyframes hop { 30% { transform: translateY(-22%) rotate(-4deg); } 60% { transform: translateY(0) scale(1.06, .92); } }
 @keyframes flinch { 25% { transform: translateX(-9%) rotate(-7deg); } 60% { transform: translateX(3%); } }
 @keyframes droop { to { transform: translateY(16%) rotate(5deg); } }
@@ -184,7 +201,11 @@ q::before, .coach::before { content: ""; position: absolute; left: -9px; bottom:
 .take { box-shadow: inset 0 0 0 clamp(4px, .7vw, 7px) var(--deep); opacity: .62; border-radius: 50%; }
 .ring { box-shadow: inset 0 0 0 5px #d4245c; border-radius: 50%; }
 .cursor { box-shadow: inset 0 0 0 4px var(--deep); }
-.badge { position: absolute; transform: translate(-70%, -30%); z-index: 4; width: 7%; aspect-ratio: 1; min-width: 26px; border-radius: 50%; display: grid; place-items: center; color: #10201f; font-weight: 800; font-size: clamp(13px, 1.5vw, 17px); line-height: 1; box-shadow: 0 0 0 3px var(--paper), 0 4px 0 2px rgb(0 0 0 / .3); pointer-events: none; animation: pop .3s .15s backwards cubic-bezier(.2, 1.6, .4, 1); }
+.badge { position: absolute; transform: translate(-66%, -34%); z-index: 4; width: 7.4%; min-width: 30px; pointer-events: none; }
+.badge .grade { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 2px 2px rgb(0 0 0 / .45)); animation: stamp .42s cubic-bezier(.2, 1.7, .4, 1); }
+.badge:is(.brilliant, .great, .tricky)::before { content: ""; position: absolute; inset: 6%; border-radius: 50%; border: 3px solid #fff; opacity: 0; animation: shine .8s .1s ease-out; }
+@keyframes stamp { from { transform: scale(2.1) rotate(-24deg); opacity: 0; } }
+@keyframes shine { from { opacity: 1; transform: scale(.9); } to { opacity: 0; transform: scale(2.3); } }
 .promo { position: absolute; z-index: 5; width: 12.5%; background: var(--paper); border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 4px var(--accent), 0 8px 24px rgb(0 0 0 / .5); }
 .promo button { width: 100%; aspect-ratio: 1; min-height: 0; padding: 2px; background: var(--paper); border-radius: 0; }
 @media (hover: hover) { .promo button:hover { background: var(--accent); } }
@@ -218,6 +239,8 @@ time { font-weight: 700; font-size: 24px; line-height: 1.3; font-variant-numeric
 .perch { display: grid; grid-template-columns: clamp(104px, 11vw, 142px) minmax(0, 1fr); gap: 16px; align-items: end; margin-bottom: -12px; min-height: 126px; }
 .perch .bird { display: block; width: 100%; }
 .perch q { align-self: center; }
+/* Room for a coach's longer remarks, so that the buttons below stay where they are. */
+.perch.lesson { min-height: 226px; }
 
 /* ---- account ---- */
 #account { width: 100%; max-width: 532px; margin: 0 auto; padding: clamp(20px, 6vh, 64px) 16px 40px; }
@@ -241,12 +264,13 @@ time { font-weight: 700; font-size: 24px; line-height: 1.3; font-variant-numeric
 .moves button { background: none; min-height: 32px; padding: 3px 9px; justify-content: flex-start; gap: 5px; border-radius: 8px; }
 @media (hover: hover) { .moves button:hover { background: var(--raise); } }
 .moves button[aria-current] { background: var(--paper); color: var(--deep) !important; }
-.moves button[aria-current] i { color: inherit !important; }
-.moves i { font-style: normal; font-weight: 800; }
+.moves .grade { width: 20px; height: 20px; }
 .moves .none { display: block; padding: 6px 14px; color: var(--soft); }
 .nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .result { background: var(--accent); color: var(--deep); border-radius: 16px; padding: 16px; animation: pop .35s cubic-bezier(.2, 1.4, .4, 1); }
 .result h2 { font-size: 27px; }
+#tally { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 10px; padding: 9px 13px; border-radius: 12px; background: var(--deep); color: var(--ink); font-weight: 600; }
+#tally b { font-size: 21px; font-weight: 800; margin-right: -6px; }
 .result > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .result button { flex: 1 1 auto; background: var(--deep); color: var(--ink); box-shadow: none; }
 .result .main { flex-basis: 100%; background: var(--paper); color: var(--deep); }
@@ -254,7 +278,10 @@ time { font-weight: 700; font-size: 24px; line-height: 1.3; font-variant-numeric
 .coach { position: relative; display: flow-root; min-height: 104px; margin-bottom: 12px; background: var(--paper); color: #2a2320; border-radius: 18px; padding: 14px 16px; }
 .coach h2 { font-size: 21px; }
 .coach output { float: right; font-weight: 800; font-size: 20px; margin-left: 10px; font-variant-numeric: tabular-nums; }
-.coach .stamp { float: left; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: #10201f; font-style: normal; font-weight: 800; margin: -4px 9px 4px 0; box-shadow: 0 0 0 2px #2a2320; }
+.coach > .grade { float: left; width: 40px; height: 40px; margin: -7px 10px 2px -4px; filter: drop-shadow(0 1px 1px rgb(0 0 0 / .25)); animation: stamp .4s cubic-bezier(.2, 1.7, .4, 1); }
+.coach .line { font-weight: 600; font-size: 17px; }
+.coach .line:first-child { margin-top: 0; }
+.coach .aside { border-top: 2px solid #eadfd2; padding-top: 7px; }
 .coach p { clear: both; margin-top: 7px; line-height: 1.35; }
 .coach .tools { margin-top: 11px; }
 .coach .tools button { background: var(--deep); color: var(--ink); min-height: 40px; }
@@ -271,14 +298,14 @@ time { font-weight: 700; font-size: 24px; line-height: 1.3; font-variant-numeric
 .score .big td { padding-block: 6px 12px; }
 .dial { display: inline-grid; place-items: center; width: min(76px, 100%); aspect-ratio: 1; border-radius: 50%; font-weight: 800; font-size: 21px; background: radial-gradient(var(--deep) 57%, transparent 58%), conic-gradient(var(--accent) calc(var(--v) * 1%), var(--raise) 0); }
 .score .zero { color: var(--soft); }
-.score .zero i { opacity: .5; }
-.score i, dt i, .with i, .marks2 i { flex: none; display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; margin-right: 8px; color: #10201f; font-style: normal; font-weight: 800; font-size: 13px; }
+.score .zero .grade { opacity: .4; }
+.score .grade, dt .grade { margin-right: 8px; width: 26px; height: 26px; }
 summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
 summary::before { content: "▸"; margin-right: 8px; }
 details[open] summary::before { content: "▾"; }
 dl { margin: 0; display: grid; gap: 2px; }
 dt { font-weight: 600; margin-top: 8px; }
-dd { margin: 0 0 0 32px; font-size: 15px; line-height: 1.35; color: var(--soft); }
+dd { margin: 0 0 0 34px; font-size: 15px; line-height: 1.35; color: var(--soft); }
 progress { width: 100%; height: 14px; accent-color: var(--accent); }
 
 /* ---- games ---- */
@@ -310,8 +337,6 @@ progress { width: 100%; height: 14px; accent-color: var(--accent); }
 .with { border: 0; margin: 0; padding: 0; }
 .with div { position: relative; display: flex; gap: 6px; }
 .with div label { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 4px 8px; border-radius: 12px; background: var(--well); font-size: 15px; line-height: 1.1; font-weight: 600; cursor: pointer; }
-.with i, .marks2 i { background: #5fe3d8; margin-right: 3px; }
-.with [for=withTricky] i { background: #cdaeff; }
 .scan { margin-top: 14px; background: var(--well); border-radius: 16px; padding: 10px 10px 10px 16px; }
 #list { list-style: none; margin: 14px 0; padding: 0; display: grid; gap: 8px; }
 #list li { display: grid; grid-template-columns: 76px minmax(0, 1fr) 62px 84px 76px 124px auto; align-items: center; gap: 14px; padding: 8px 12px 8px 8px; background: var(--raise); border-radius: 16px; }
@@ -327,7 +352,8 @@ progress { width: 100%; height: 14px; accent-color: var(--accent); }
 #list b small { display: inline; font-weight: 500; }
 .how { font-weight: 700; }
 .how.win { color: #b9ee90; } .how.loss { color: #ffb0a8; }
-.marks2 { font-weight: 700; white-space: nowrap; }
+.marks2 { font-weight: 700; white-space: nowrap; display: flex; gap: 10px; }
+.marks2 span, #tally span { display: inline-flex; align-items: center; gap: 4px; }
 .acc { font-weight: 800; font-size: 19px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .acc small { font-weight: 500; }
 .cannot { text-align: center; }
@@ -345,6 +371,11 @@ progress { width: 100%; height: 14px; accent-color: var(--accent); }
 }
 @media (max-width: 1000px) {
   .roster { grid-template-columns: repeat(6, minmax(0, 1fr)); max-width: 640px; }
+  .shelf .label { max-width: 640px; }
+  .shelf .coaches button { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; padding: 5px 5px 8px; row-gap: 0; }
+  .shelf .coaches button > span { grid-row: auto; }
+  .shelf .coaches b { font-size: 17px; margin-top: 5px; }
+  .coaches i { display: block; }
   .poster { min-height: 430px; }
 }
 @media (max-width: 860px) {
