@@ -20,7 +20,7 @@
 <header>
   <a class="logo" href="#play"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M7 4h7v5h5V4h7v5h5V4h7v11l-5 4 2 11H10l2-11-5-4z" fill="currentColor"/><path d="M19 22c0-6 8-8 11-4l5 1-4 3c-1 4-3 5-6 5s-6-1-6-5z" fill="var(--deep)"/></svg>Rookery</a>
   <nav aria-label="Main"><a href="#play">Play</a><a href="#games">Games</a><a href="#review">Review</a></nav>
-  <div class="prefs"><label for="theme" class="sr">Board colours</label><select id="theme"><option value="habitat">Habitat board</option><option value="kingfisher">Kingfisher board</option><option value="flamingo">Flamingo board</option><option value="slate">Slate board</option></select><button type="button" id="sound" aria-pressed="true">Sound on</button></div>
+  <div class="prefs"><label for="theme" class="sr">Board colours</label><select id="theme"><option value="habitat">Habitat board</option><option value="kingfisher">Kingfisher board</option><option value="flamingo">Flamingo board</option><option value="slate">Slate board</option></select><button type="button" id="sound" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z" fill="currentColor"/><path class="on" d="M16.500 8.500a5 5 0 0 1 0 7M19 5.500a9 9 0 0 1 0 13"/><path class="off" d="M17 9.500l5 5m0-5l-5 5"/></svg><span>Sound on</span></button><a class="button" id="me" href="#account"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.500" r="4.500" fill="currentColor"/><path d="M3 21c0-5 4-7.500 9-7.500s9 2.500 9 7.500z" fill="currentColor"/></svg><span>Sign in</span></a></div>
 </header>
 
 <main id="choose" hidden>
@@ -60,11 +60,16 @@
     <div id="scan" class="scan"></div>
     <ul id="list"></ul>
     <button type="button" id="more" hidden></button>
-    <p class="fine">Accuracy and special moves are for the player whose games these are. Everything is kept in this browser only. <button type="button" id="allCopy" class="link">Copy this list as PGN</button></p>
+    <p class="fine">Accuracy and special moves are for the player whose games these are. <span id="where">Everything is kept in this browser only.</span> <button type="button" id="allCopy" class="link">Copy this list as PGN</button></p>
   </div></div>
 </main>
 
-<footer>Rookery is an independent project and is not connected to chess.com or Lichess. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> (GPLv3). Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD).</footer>
+<main id="account" hidden>
+  <div class="perch" id="postie"></div>
+  <section class="card" id="desk"></section>
+</main>
+
+<footer>Rookery is an independent project and is not connected to chess.com or Lichess. Engine: <a href="https://github.com/nmrugg/stockfish.js">Stockfish.js 19</a> (GPLv3). Rules: <a href="https://github.com/jhlywa/chess.js">chess.js</a> (BSD). <a href="privacy.html">Privacy</a>.</footer>
 
 <p id="spoken" class="sr" aria-live="polite"></p>
 <div id="toast" role="status" hidden></div>

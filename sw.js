@@ -2,7 +2,7 @@
 // Pages, styles and scripts: always the newest from the site, and the kept copy when there is no connection.
 // Engine, fonts and icons: the kept copy. Change HEAVY's number if one of those files is ever replaced.
 const SITE = 'rookery-site', HEAVY = 'rookery-heavy-1', PATIENCE = 5000;
-const FILES = ['./', 'manifest.json', 'css/style.css', ...['analysis', 'app', 'birds', 'board', 'bots', 'engine', 'games', 'install', 'openings', 'pieces', 'play', 'players', 'review', 'scenes', 'sound', 'store', 'ui'].map(f => `js/${f}.js`)];
+const FILES = ['./', 'privacy.html', 'manifest.json', 'css/style.css', ...['account', 'analysis', 'app', 'birds', 'board', 'bots', 'cloud', 'engine', 'games', 'install', 'openings', 'pieces', 'play', 'players', 'review', 'scenes', 'sound', 'store', 'sync', 'ui'].map(f => `js/${f}.js`)];
 const BIG = ['vendor/chess.js', 'vendor/stockfish/stockfish.js', 'vendor/stockfish/stockfish.wasm', 'fonts/gabarito.woff2', 'fonts/gabarito-ext.woff2', 'fonts/caprasimo.woff2', 'icons/icon-192.png', 'icons/favicon-48.png'];
 const home = new URL('./', self.location).href;
 const isHeavy = url => /^(vendor|fonts|icons)\//.test(url.slice(home.length));
